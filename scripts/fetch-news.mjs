@@ -1,10 +1,10 @@
 // Collects the newest headlines per country from GDELT and writes site/headlines.json.
 // It runs on GitHub (see .github/workflows/update-news.yml) and is built to be patient:
 // GDELT only allows one request every 5 seconds and is sometimes slow.
-
+ 
 import { mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-
+ 
 // ISO code (what the map uses) -> [GDELT two-letter code, country name without spaces].
 // The second one is only tried for a country that has never returned any stories.
 export const COUNTRIES = {
@@ -22,7 +22,7 @@ export const COUNTRIES = {
   VN: ["VM", "vietnam"], PH: ["RP", "philippines"], ID: ["ID", "indonesia"], SG: ["SN", "singapore"],
   AU: ["AS", "australia"], NZ: ["NZ", "newzealand"],
 };
-
+ 
 const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 const GAP_MS = 6000;                 // pause between countries (GDELT asks for 5 seconds)
 const RETRY_WAIT_MS = 12000;         // wait before trying again after "slow down" (429)
@@ -32,9 +32,9 @@ const RUN_LIMIT_MS = 30 * 60 * 1000; // stop the whole run after 30 minutes
 const MAX_REFUSED_IN_A_ROW = 5;      // stop early if GDELT keeps refusing
 const PER_COUNTRY = 6;               // stories kept per country
 const MAX_AGE_HOURS = 48;            // older stories are dropped
-
+ 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
+ 
 async function fetchText(url, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -49,7 +49,7 @@ async function fetchText(url, timeoutMs) {
     clearTimeout(timer);
   }
 }
-
+ 
 // GDELT dates look like 20261212T143000Z
 function parseSeenDate(s) {
   const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(String(s || ""));
@@ -59,10 +59,10 @@ function parseSeenDate(s) {
   }
   return new Date().toISOString();
 }
-
+ 
 async function queryGdelt(value) {
   const params = new URLSearchParams({
-    query: "sourcecountry:" + value,
+    query: "sourcecountry:" + value + " sourcelang:english",
     mode: "artlist",
     maxrecords: "40",
     format: "json",
@@ -78,20 +78,21 @@ async function queryGdelt(value) {
   }
   if (!ok) throw new Error("GDELT answered with status " + status + ": " + said);
   if (!text.trim()) return [];
-
+ 
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch (e) {
     throw new Error("GDELT said: " + said);
   }
-
+ 
   const seen = new Set();
   const out = [];
   for (const a of parsed.articles || []) {
     const title = String(a.title || "").replace(/\s+/g, " ").trim();
     const link = String(a.url || "");
     if (!title || !/^https?:\/\//i.test(link)) continue;
+    if (a.language && String(a.language).toLowerCase() !== "english") continue; // English only
     const key = title.toLowerCase().slice(0, 60);
     if (seen.has(key)) continue; // skip near-duplicate headlines
     seen.add(key);
@@ -100,12 +101,13 @@ async function queryGdelt(value) {
       source: String(a.domain || "").slice(0, 80),
       url: link,
       publishedAt: parseSeenDate(a.seendate),
+      language: "English",
     });
     if (out.length >= PER_COUNTRY) break;
   }
   return out;
 }
-
+ 
 async function queryWithRetry(value) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -116,7 +118,7 @@ async function queryWithRetry(value) {
     }
   }
 }
-
+ 
 async function fetchCountry(code, hadData) {
   const variants = COUNTRIES[code];
   let problem = "no stories found";
@@ -134,7 +136,7 @@ async function fetchCountry(code, hadData) {
   }
   return { problem };
 }
-
+ 
 // Loads the headlines of the previous run from the live site, so a country that fails
 // this time keeps showing its older stories instead of disappearing.
 async function loadPrevious(url) {
@@ -148,30 +150,31 @@ async function loadPrevious(url) {
     return {};
   }
 }
-
+ 
 function dropOld(countries) {
   const cutoff = Date.now() - MAX_AGE_HOURS * 3600 * 1000;
   const out = {};
   for (const [code, list] of Object.entries(countries)) {
     if (!COUNTRIES[code] || !Array.isArray(list)) continue;
-    const fresh = list.filter((a) => a && Date.parse(a.publishedAt) >= cutoff);
+    // Older saved stories without the English mark (from before this filter) are dropped.
+    const fresh = list.filter((a) => a && a.language === "English" && Date.parse(a.publishedAt) >= cutoff);
     if (fresh.length) out[code] = fresh;
   }
   return out;
 }
-
+ 
 export async function main(options = {}) {
   const outDir = options.outDir || process.env.OUT_DIR || "site";
   const previousUrl = options.previousUrl !== undefined ? options.previousUrl : process.env.PREVIOUS_URL;
   const started = Date.now();
-
+ 
   const countries = dropOld(await loadPrevious(previousUrl));
   console.log("Stories carried over from the last run: " + Object.keys(countries).length + " countries");
-
+ 
   const problems = {};
   let refusedInARow = 0;
   let tried = 0;
-
+ 
   for (const code of Object.keys(COUNTRIES)) {
     if (Date.now() - started > RUN_LIMIT_MS) {
       console.log("Time limit reached. Keeping what we have.");
@@ -179,7 +182,7 @@ export async function main(options = {}) {
     }
     if (tried > 0) await sleep(GAP_MS);
     tried++;
-
+ 
     const result = await fetchCountry(code, Boolean(countries[code]));
     if (result.articles) {
       countries[code] = result.articles;
@@ -195,7 +198,7 @@ export async function main(options = {}) {
       }
     }
   }
-
+ 
   const final = dropOld(countries);
   const count = Object.keys(final).length;
   await mkdir(outDir, { recursive: true });
@@ -206,7 +209,7 @@ export async function main(options = {}) {
   console.log("Done. " + count + " of " + Object.keys(COUNTRIES).length + " countries have stories.");
   return { count, problems };
 }
-
+ 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { count } = await main();
   if (count === 0) {
@@ -214,3 +217,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
 }
+ 
