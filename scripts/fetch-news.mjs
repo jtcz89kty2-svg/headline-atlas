@@ -1,157 +1,176 @@
-// Collects the newest headlines per country from GDELT and writes site/headlines.json.
-// It runs on GitHub (see .github/workflows/update-news.yml) and is built to be patient:
-// GDELT only allows one request every 5 seconds and is sometimes slow.
+// Collects the newest English headlines per country from the public RSS feeds of news outlets
+// and writes site/headlines.json. It runs on GitHub (see .github/workflows/update-news.yml).
+//
+// Each country has one to three English-language outlets below. If an address stops working,
+// the log of the run says which one, and you can replace it with another outlet's feed.
  
 import { mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
  
-// ISO code (what the map uses) -> [GDELT two-letter code, country name without spaces].
-// The second one is only tried for a country that has never returned any stories.
-export const COUNTRIES = {
-  US: ["US", "unitedstates"], CA: ["CA", "canada"], MX: ["MX", "mexico"], BR: ["BR", "brazil"],
-  AR: ["AR", "argentina"], CO: ["CO", "colombia"], CL: ["CI", "chile"], PE: ["PE", "peru"],
-  GB: ["UK", "unitedkingdom"], IE: ["EI", "ireland"], FR: ["FR", "france"], DE: ["GM", "germany"],
-  NL: ["NL", "netherlands"], BE: ["BE", "belgium"], ES: ["SP", "spain"], PT: ["PO", "portugal"],
-  IT: ["IT", "italy"], CH: ["SZ", "switzerland"], AT: ["AU", "austria"], PL: ["PL", "poland"],
-  UA: ["UP", "ukraine"], SE: ["SW", "sweden"], NO: ["NO", "norway"], FI: ["FI", "finland"],
-  DK: ["DA", "denmark"], GR: ["GR", "greece"], TR: ["TU", "turkey"], RU: ["RS", "russia"],
-  IL: ["IS", "israel"], SA: ["SA", "saudiarabia"], AE: ["AE", "unitedarabemirates"], IR: ["IR", "iran"],
-  EG: ["EG", "egypt"], MA: ["MO", "morocco"], NG: ["NI", "nigeria"], ET: ["ET", "ethiopia"],
-  KE: ["KE", "kenya"], ZA: ["SF", "southafrica"], IN: ["IN", "india"], PK: ["PK", "pakistan"],
-  CN: ["CH", "china"], JP: ["JA", "japan"], KR: ["KS", "southkorea"], TH: ["TH", "thailand"],
-  VN: ["VM", "vietnam"], PH: ["RP", "philippines"], ID: ["ID", "indonesia"], SG: ["SN", "singapore"],
-  AU: ["AS", "australia"], NZ: ["NZ", "newzealand"],
+// ISO code (what the map uses) -> list of [outlet name, feed address]
+export const FEEDS = {
+  US: [["NPR", "https://feeds.npr.org/1001/rss.xml"], ["CBS News", "https://www.cbsnews.com/latest/rss/main"], ["ABC News", "https://abcnews.go.com/abcnews/topstories"]],
+  CA: [["CBC News", "https://www.cbc.ca/webfeed/rss/rss-topstories"], ["Global News", "https://globalnews.ca/feed/"]],
+  MX: [["Mexico News Daily", "https://mexiconewsdaily.com/feed/"]],
+  BR: [["The Rio Times", "https://www.riotimesonline.com/feed/"]],
+  AR: [["Buenos Aires Times", "https://www.batimes.com.ar/feed"]],
+  CO: [["Colombia One", "https://colombiaone.com/feed/"], ["The City Paper Bogota", "https://thecitypaperbogota.com/feed/"]],
+  CL: [["MercoPress", "https://en.mercopress.com/rss"]],
+  PE: [["Peru Reports", "https://perureports.com/feed/"]],
+  GB: [["BBC News", "https://feeds.bbci.co.uk/news/uk/rss.xml"], ["The Guardian", "https://www.theguardian.com/uk/rss"], ["Sky News", "https://feeds.skynews.com/feeds/rss/uk.xml"]],
+  IE: [["RTE", "https://www.rte.ie/feeds/rss/?index=/news/"], ["TheJournal.ie", "https://www.thejournal.ie/feed/"]],
+  FR: [["France 24", "https://www.france24.com/en/france/rss"], ["The Local France", "https://www.thelocal.fr/feed"], ["RFI", "https://www.rfi.fr/en/france/rss"]],
+  DE: [["DW", "https://rss.dw.com/rdf/rss-en-ger"], ["The Local Germany", "https://www.thelocal.de/feed"]],
+  NL: [["NL Times", "https://nltimes.nl/rss.xml"], ["DutchNews", "https://www.dutchnews.nl/feed/"]],
+  BE: [["The Brussels Times", "https://www.brusselstimes.com/feed"]],
+  ES: [["The Local Spain", "https://www.thelocal.es/feed"]],
+  PT: [["Portugal Resident", "https://www.portugalresident.com/feed/"]],
+  IT: [["ANSA", "https://www.ansa.it/english/news/english_nr_rss.xml"], ["The Local Italy", "https://www.thelocal.it/feed"]],
+  CH: [["Swissinfo", "https://www.swissinfo.ch/eng/rss/top-news"], ["The Local Switzerland", "https://www.thelocal.ch/feed"]],
+  AT: [["The Local Austria", "https://www.thelocal.at/feed"]],
+  PL: [["Notes from Poland", "https://notesfrompoland.com/feed/"]],
+  UA: [["Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"], ["Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"], ["Ukrainska Pravda", "https://www.pravda.com.ua/eng/rss/"]],
+  SE: [["The Local Sweden", "https://www.thelocal.se/feed"]],
+  NO: [["The Local Norway", "https://www.thelocal.no/feed"]],
+  FI: [["Yle News", "https://feeds.yle.fi/uutiset/v1/majorHeadlines/YLE_NEWS.rss"], ["Helsinki Times", "https://www.helsinkitimes.fi/?format=feed&type=rss"]],
+  DK: [["The Local Denmark", "https://www.thelocal.dk/feed"]],
+  GR: [["Greek Reporter", "https://greekreporter.com/feed/"], ["To Vima", "https://www.tovima.com/feed/"]],
+  TR: [["Daily Sabah", "https://www.dailysabah.com/rssFeed/turkey"], ["Hurriyet Daily News", "https://www.hurriyetdailynews.com/rss"]],
+  RU: [["The Moscow Times", "https://www.themoscowtimes.com/rss/news"], ["TASS", "https://tass.com/rss/v2.xml"]],
+  IL: [["The Times of Israel", "https://www.timesofisrael.com/feed/"], ["The Jerusalem Post", "https://www.jpost.com/rss/rssfeedsfrontpage.aspx"]],
+  SA: [["Arab News", "https://www.arabnews.com/rss.xml"], ["Saudi Gazette", "https://saudigazette.com.sa/rss"]],
+  AE: [["The National", "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"], ["Khaleej Times", "https://www.khaleejtimes.com/rss"]],
+  IR: [["Tehran Times", "https://www.tehrantimes.com/rss"]],
+  EG: [["Egypt Independent", "https://egyptindependent.com/feed/"]],
+  MA: [["Morocco World News", "https://www.moroccoworldnews.com/feed"], ["Hespress English", "https://en.hespress.com/feed"]],
+  NG: [["Punch", "https://punchng.com/feed/"], ["Vanguard", "https://www.vanguardngr.com/feed/"], ["Premium Times", "https://www.premiumtimesng.com/feed"]],
+  ET: [["Addis Standard", "https://addisstandard.com/feed/"]],
+  KE: [["Capital FM", "https://www.capitalfm.co.ke/news/feed/"], ["Kenyans.co.ke", "https://www.kenyans.co.ke/feeds/news"]],
+  ZA: [["News24", "https://feeds.news24.com/articles/news24/TopStories/rss"], ["Daily Maverick", "https://www.dailymaverick.co.za/dmrss/"], ["IOL", "https://www.iol.co.za/rss"]],
+  IN: [["The Times of India", "https://timesofindia.indiatimes.com/rssfeedstopstories.cms"], ["The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss"], ["NDTV", "https://feeds.feedburner.com/ndtvnews-top-stories"]],
+  PK: [["Dawn", "https://www.dawn.com/feeds/home"], ["The Express Tribune", "https://tribune.com.pk/feed/home"]],
+  CN: [["China Daily", "https://www.chinadaily.com.cn/rss/china_rss.xml"], ["South China Morning Post", "https://www.scmp.com/rss/4/feed"]],
+  JP: [["The Japan Times", "https://www.japantimes.co.jp/feed/"], ["NHK World", "https://www3.nhk.or.jp/nhkworld/en/news/feeds/"]],
+  KR: [["Yonhap", "https://en.yna.co.kr/RSS/news.xml"], ["The Korea Herald", "http://www.koreaherald.com/common/rss_xml.php?ct=102"], ["Korea JoongAng Daily", "https://koreajoongangdaily.joins.com/xmls/joins"]],
+  TH: [["Bangkok Post", "https://www.bangkokpost.com/rss/data/topstories.xml"], ["Thai PBS World", "https://www.thaipbsworld.com/feed/"]],
+  VN: [["VnExpress International", "https://e.vnexpress.net/rss/news.rss"], ["Tuoi Tre News", "https://tuoitrenews.vn/rss/home.rss"]],
+  PH: [["Philippine Daily Inquirer", "https://newsinfo.inquirer.net/feed"], ["Rappler", "https://www.rappler.com/feed/"], ["The Philippine Star", "https://www.philstar.com/rss/headlines"]],
+  ID: [["Antara", "https://en.antaranews.com/rss/news.xml"], ["Jakarta Globe", "https://jakartaglobe.id/feed"]],
+  SG: [["The Straits Times", "https://www.straitstimes.com/news/singapore/rss.xml"], ["CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"]],
+  AU: [["ABC News Australia", "https://www.abc.net.au/news/feed/51120/rss.xml"], ["The Sydney Morning Herald", "https://www.smh.com.au/rss/feed.xml"], ["The Guardian Australia", "https://www.theguardian.com/australia-news/rss"]],
+  NZ: [["RNZ", "https://www.rnz.co.nz/rss/national.xml"], ["NZ Herald", "https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/nz/?outputType=xml"], ["Stuff", "https://www.stuff.co.nz/rss"]],
 };
  
-const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
-const GAP_MS = 6000;                 // pause between countries (GDELT asks for 5 seconds)
-const RETRY_WAIT_MS = 12000;         // wait before trying again after "slow down" (429)
-const NET_WAIT_MS = 20000;           // wait before trying again after a dropped connection
-const MAX_TRIES = 4;                 // first try plus three retries
-const FETCH_TIMEOUT_MS = 60000;      // give up on one answer after this long
-const RUN_LIMIT_MS = 35 * 60 * 1000; // stop the whole run after 35 minutes
-const MAX_REFUSED_IN_A_ROW = 5;      // stop early if GDELT keeps refusing
-const PER_COUNTRY = 6;               // stories kept per country
-const MAX_AGE_HOURS = 48;            // older stories are dropped
+const FEED_TIMEOUT_MS = 20000;   // give up on one feed after this long
+const SIMULTANEOUS = 6;          // feeds fetched at the same time
+const PER_COUNTRY = 6;           // stories kept per country
+const MAX_AGE_HOURS = 48;        // older stories are dropped
+const CREDIT = "Headlines come from the public news feeds of each outlet. Tap a story to read it on the outlet's own site.";
+const USER_AGENT = "Mozilla/5.0 (compatible; HeadlineAtlas/1.0; personal news map)";
  
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  
-async function fetchText(url, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    const text = await res.text();
-    return { status: res.status, ok: res.ok, text };
-  } catch (e) {
-    const cause = e && e.cause ? String(e.cause.code || e.cause.message || e.cause) : "";
-    const err = new Error(
-      e && e.name === "AbortError"
-        ? "GDELT took too long to answer"
-        : "Could not reach the server" + (cause ? " (" + cause + ")" : "")
-    );
-    err.network = true;
-    throw err;
-  } finally {
-    clearTimeout(timer);
+/* ---------- Reading a feed ---------- */
+ 
+function decode(text) {
+  return String(text)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => safeChar(parseInt(h, 16), m))
+    .replace(/&#(\d+);/g, (m, d) => safeChar(parseInt(d, 10), m))
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+}
+function safeChar(code, fallback) {
+  try { return String.fromCodePoint(code); } catch (e) { return fallback; }
+}
+function clean(text) {
+  return decode(text).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+function tag(block, name) {
+  const m = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i").exec(block);
+  return m ? m[1] : "";
+}
+function linkOf(block) {
+  const plain = clean(tag(block, "link"));
+  if (/^https?:\/\//i.test(plain)) return plain;
+  // Atom style: <link rel="alternate" href="..."/>
+  const links = block.match(/<link\b[^>]*>/gi) || [];
+  for (const l of links) {
+    const rel = /rel\s*=\s*["']([^"']*)["']/i.exec(l);
+    const href = /href\s*=\s*["']([^"']*)["']/i.exec(l);
+    if (href && (!rel || rel[1] === "alternate")) return decode(href[1]).trim();
   }
+  const guid = clean(tag(block, "guid"));
+  return /^https?:\/\//i.test(guid) ? guid : "";
 }
  
-// GDELT dates look like 20261212T143000Z
-function parseSeenDate(s) {
-  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(String(s || ""));
-  if (m) {
-    const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`;
-    if (!Number.isNaN(Date.parse(iso))) return iso;
-  }
-  return new Date().toISOString();
-}
- 
-async function queryGdelt(value) {
-  const params = new URLSearchParams({
-    query: "sourcecountry:" + value + " sourcelang:english",
-    mode: "artlist",
-    maxrecords: "40",
-    format: "json",
-    sort: "datedesc",
-    timespan: "12h",
-  });
-  const { status, ok, text } = await fetchText(GDELT_URL + "?" + params.toString(), FETCH_TIMEOUT_MS);
-  const said = text.slice(0, 100).replace(/\s+/g, " ").trim();
-  if (status === 429) {
-    const e = new Error("GDELT said slow down (429): " + said);
-    e.rateLimited = true;
-    throw e;
-  }
-  if (!ok) throw new Error("GDELT answered with status " + status + ": " + said);
-  if (!text.trim()) return [];
- 
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch (e) {
-    throw new Error("GDELT said: " + said);
-  }
- 
-  const seen = new Set();
+// Turns the text of an RSS or Atom feed into a list of { title, url, publishedAt }.
+export function parseFeed(xml) {
+  const blocks = String(xml).match(/<item[\s>][\s\S]*?<\/item>|<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  const now = Date.now();
   const out = [];
-  for (const a of parsed.articles || []) {
-    const title = String(a.title || "").replace(/\s+/g, " ").trim();
-    const link = String(a.url || "");
-    if (!title || !/^https?:\/\//i.test(link)) continue;
-    if (a.language && String(a.language).toLowerCase() !== "english") continue; // English only
-    const key = title.toLowerCase().slice(0, 60);
-    if (seen.has(key)) continue; // skip near-duplicate headlines
-    seen.add(key);
-    out.push({
-      title: title.slice(0, 200),
-      source: String(a.domain || "").slice(0, 80),
-      url: link,
-      publishedAt: parseSeenDate(a.seendate),
-      language: "English",
-    });
-    if (out.length >= PER_COUNTRY) break;
+  for (const b of blocks) {
+    const title = clean(tag(b, "title"));
+    const url = linkOf(b);
+    if (!title || !/^https?:\/\//i.test(url)) continue;
+    const raw = clean(tag(b, "pubDate") || tag(b, "published") || tag(b, "updated") || tag(b, "dc:date"));
+    let t = Date.parse(raw);
+    if (Number.isNaN(t)) t = now;
+    if (t > now + 3600 * 1000) t = now; // a date far in the future is a mistake
+    out.push({ title: title.slice(0, 200), url, publishedAt: new Date(t).toISOString() });
   }
   return out;
 }
  
-async function queryWithRetry(value) {
+async function fetchFeed(name, url) {
   for (let attempt = 1; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FEED_TIMEOUT_MS);
     try {
-      return await queryGdelt(value);
-    } catch (err) {
-      if (!(err.rateLimited || err.network) || attempt >= MAX_TRIES) throw err;
-      await sleep(err.network ? NET_WAIT_MS : RETRY_WAIT_MS);
+      const res = await fetch(url, {
+        signal: controller.signal,
+        redirect: "follow",
+        headers: { "user-agent": USER_AGENT, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*" },
+      });
+      if (!res.ok) throw Object.assign(new Error("status " + res.status), { final: res.status >= 400 && res.status < 500 });
+      const text = await res.text();
+      const items = parseFeed(text);
+      if (items.length === 0) throw Object.assign(new Error("no stories found in the feed"), { final: true });
+      return items.map((i) => ({ ...i, source: name }));
+    } catch (e) {
+      const cause = e && e.cause ? String(e.cause.code || e.cause.message || "") : "";
+      const reason = e && e.name === "AbortError" ? "took too long" : (e.message || "failed") + (cause ? " (" + cause + ")" : "");
+      if (e.final || attempt >= 2) throw new Error(reason);
+      await sleep(3000);
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
  
-async function fetchCountry(code, hadData) {
-  const variants = COUNTRIES[code];
-  let problem = "no stories found";
-  for (let v = 0; v < variants.length; v++) {
-    if (v > 0) await sleep(GAP_MS);
-    try {
-      const articles = await queryWithRetry(variants[v]);
-      if (articles.length) return { articles };
-      problem = "no stories for " + variants[v];
-    } catch (err) {
-      problem = String(err.message || err).slice(0, 200);
-      return { problem, rateLimited: Boolean(err.rateLimited || err.network) };
+/* ---------- Combining ---------- */
+ 
+async function runPool(jobs, size) {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(size, jobs.length) }, async () => {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      await job();
     }
-    if (hadData) break; // it worked before, so do not try the other spelling
-  }
-  return { problem };
+  });
+  await Promise.all(workers);
 }
  
-// Loads the headlines of the previous run from the live site, so a country that fails
-// this time keeps showing its older stories instead of disappearing.
 async function loadPrevious(url) {
   if (!url) return {};
   try {
-    const { ok, text } = await fetchText(url, 20000);
-    if (!ok) return {};
-    const json = JSON.parse(text);
+    const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+    if (!res.ok) return {};
+    const json = JSON.parse(await res.text());
     return json && typeof json.countries === "object" && json.countries ? json.countries : {};
   } catch (e) {
     return {};
@@ -162,85 +181,84 @@ function dropOld(countries) {
   const cutoff = Date.now() - MAX_AGE_HOURS * 3600 * 1000;
   const out = {};
   for (const [code, list] of Object.entries(countries)) {
-    if (!COUNTRIES[code] || !Array.isArray(list)) continue;
-    // Older saved stories without the English mark (from before this filter) are dropped.
-    const fresh = list.filter((a) => a && a.language === "English" && Date.parse(a.publishedAt) >= cutoff);
+    if (!FEEDS[code] || !Array.isArray(list)) continue;
+    const fresh = list.filter((a) => a && a.title && a.url && Date.parse(a.publishedAt) >= cutoff);
     if (fresh.length) out[code] = fresh;
   }
   return out;
 }
  
-// Asks GDELT two simple questions at the start and prints what happened, so the log
-// shows whether GDELT answers at all from this computer and how long it takes.
-async function probe() {
-  const tests = [
-    ["English, US", "sourcecountry:US sourcelang:english"],
-    ["Any language, NL", "sourcecountry:NL"],
-  ];
-  for (const [label, query] of tests) {
-    const params = new URLSearchParams({ query, mode: "artlist", maxrecords: "3", format: "json", sort: "datedesc", timespan: "12h" });
-    const t0 = Date.now();
-    try {
-      const r = await fetchText(GDELT_URL + "?" + params.toString(), FETCH_TIMEOUT_MS);
-      console.log("TEST " + label + ": status " + r.status + " after " + Math.round((Date.now() - t0) / 1000) + "s, answer starts: " + r.text.slice(0, 90).replace(/\s+/g, " "));
-    } catch (e) {
-      console.log("TEST " + label + ": " + e.message + " after " + Math.round((Date.now() - t0) / 1000) + "s");
-    }
-    await sleep(GAP_MS);
-  }
-}
- 
 export async function main(options = {}) {
   const outDir = options.outDir || process.env.OUT_DIR || "site";
   const previousUrl = options.previousUrl !== undefined ? options.previousUrl : process.env.PREVIOUS_URL;
-  const started = Date.now();
  
-  if (options.probe) await probe();
+  const previous = dropOld(await loadPrevious(previousUrl));
+  console.log("Stories carried over from the last run: " + Object.keys(previous).length + " countries");
  
-  const countries = dropOld(await loadPrevious(previousUrl));
-  console.log("Stories carried over from the last run: " + Object.keys(countries).length + " countries");
+  const codes = Object.keys(FEEDS);
+  const fetched = {}; // code -> list of stories from this run
+  const notes = {};   // code -> lines for the log
+  const failures = {}; // code -> list of "outlet: reason"
+  codes.forEach((c) => { fetched[c] = []; notes[c] = []; failures[c] = []; });
  
-  const problems = {};
-  let refusedInARow = 0;
-  let tried = 0;
- 
-  for (const code of Object.keys(COUNTRIES)) {
-    if (Date.now() - started > RUN_LIMIT_MS) {
-      console.log("Time limit reached. Keeping what we have.");
-      break;
-    }
-    if (tried > 0) await sleep(GAP_MS);
-    tried++;
- 
-    const result = await fetchCountry(code, Boolean(countries[code]));
-    if (result.articles) {
-      countries[code] = result.articles;
-      refusedInARow = 0;
-      console.log(code + ": " + result.articles.length + " stories");
-    } else {
-      problems[code] = result.problem;
-      console.log(code + ": none (" + result.problem + ")");
-      refusedInARow = result.rateLimited ? refusedInARow + 1 : 0;
-      if (refusedInARow >= MAX_REFUSED_IN_A_ROW) {
-        console.log("GDELT keeps saying slow down. Stopping this run early.");
-        break;
-      }
+  const jobs = [];
+  for (const code of codes) {
+    for (const [name, url] of FEEDS[code]) {
+      jobs.push(async () => {
+        try {
+          const items = await fetchFeed(name, url);
+          fetched[code].push(...items);
+          notes[code].push(name + " " + items.length);
+        } catch (e) {
+          failures[code].push(name + ": " + e.message);
+        }
+      });
     }
   }
+  await runPool(jobs, SIMULTANEOUS);
  
-  const final = dropOld(countries);
-  const count = Object.keys(final).length;
+  const countries = {};
+  const problems = {};
+  const cutoff = Date.now() - MAX_AGE_HOURS * 3600 * 1000;
+  for (const code of codes) {
+    const seen = new Set();
+    const list = fetched[code]
+      .filter((a) => Date.parse(a.publishedAt) >= cutoff)
+      .sort((x, y) => Date.parse(y.publishedAt) - Date.parse(x.publishedAt))
+      .filter((a) => {
+        const key = a.title.toLowerCase().slice(0, 60);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, PER_COUNTRY);
+ 
+    if (list.length) {
+      countries[code] = list;
+      console.log(code + ": " + list.length + " stories (" + notes[code].join(", ") + ")");
+    } else if (previous[code]) {
+      countries[code] = previous[code];
+      problems[code] = failures[code].join("; ") || "no recent stories";
+      console.log(code + ": kept older stories (" + problems[code] + ")");
+    } else {
+      problems[code] = failures[code].join("; ") || "no recent stories";
+      console.log(code + ": none (" + problems[code] + ")");
+    }
+    if (list.length && failures[code].length) console.log("    some feeds failed: " + failures[code].join("; "));
+  }
+ 
+  const count = Object.keys(countries).length;
   await mkdir(outDir, { recursive: true });
   await writeFile(
     outDir + "/headlines.json",
-    JSON.stringify({ updatedAt: new Date().toISOString(), countries: final, problems })
+    JSON.stringify({ updatedAt: new Date().toISOString(), credit: CREDIT, countries, problems })
   );
-  console.log("Done. " + count + " of " + Object.keys(COUNTRIES).length + " countries have stories.");
+  console.log("Done. " + count + " of " + codes.length + " countries have stories.");
   return { count, problems };
 }
  
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { count } = await main({ probe: true });
+  const { count } = await main();
   if (count === 0) {
     console.error("No stories at all. Failing on purpose so you see a red mark in the Actions tab.");
     process.exit(1);
