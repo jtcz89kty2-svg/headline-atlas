@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Headline atlas">
+<title>Headline atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a map card on top and a story panel below it; side by side on wide screens.
+     Colour: stronger blue means a fresher newest story. Orange-red is kept for the selected country and "new". */
+  :root {
+    color-scheme: light;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-text-size-adjust: 100%;
+  }
+  :root {
+    --bg: #eef2f4;
+    --panel: #fbfcfc;
+    --glass: rgba(251, 252, 252, 0.9);
+    --ocean: #d9e5ec;
+    --land: #c4d0d8;
+    --fresh: #1f47a6;
+    --recent: #5b82cf;
+    --older: #a5bde4;
+    --hit: #e4572e;
+    --hit-text: #b8381a;
+    --ink: #14212b;
+    --muted: #55666f;
+    --line: #cfdae0;
+    --hover: #f0f4f6;
+    --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d151b;
+      --panel: #15212a;
+      --glass: rgba(21, 33, 42, 0.9);
+      --ocean: #101c25;
+      --land: #243542;
+      --fresh: #8fb4ff;
+      --recent: #5b82cf;
+      --older: #3b5a8f;
+      --hit: #ff7a52;
+      --hit-text: #ff9a78;
+      --ink: #e7eff3;
+      --muted: #94a7b3;
+      --line: #263743;
+      --hover: #1b2a35;
+      color-scheme: dark;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.4;
+    padding-block: 8px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, p, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--fresh); outline-offset: 2px; }
+
+  .app {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 44fr) minmax(0, 56fr);
+    gap: 12px;
+  }
+  @media (min-width: 860px) {
+    .app { grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr); }
+    .top { grid-column: 1 / -1; }
+  }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+  .tag { margin-top: 2px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
+  .pill {
+    flex: none;
+    font: 500 11px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 9px;
+  }
+  .pill.live { color: var(--fresh); border-color: currentColor; }
+
+  .map {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: var(--ocean);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .map svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .map svg:active { cursor: grabbing; }
+  .map path {
+    fill: var(--land);
+    stroke: var(--ocean);
+    stroke-width: 0.6px;
+    vector-effect: non-scaling-stroke;
+  }
+  .map path.older { fill: var(--older); }
+  .map path.recent { fill: var(--recent); }
+  .map path.fresh { fill: var(--fresh); }
+  .map path.sel { fill: var(--hit); }
+  @media (hover: hover) {
+    .map path:hover { stroke: var(--ink); stroke-width: 1px; }
+  }
+  .map-error { padding: 24px 16px; color: var(--muted); }
+
+  .legend {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 76px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 7px 10px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: 400 11px/1.2 var(--font-mono);
+    color: var(--muted);
+  }
+  .legend li { display: flex; align-items: center; gap: 5px; }
+  .legend .lead { color: var(--ink); }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+  .sw.fresh { background: var(--fresh); }
+  .sw.recent { background: var(--recent); }
+  .sw.older { background: var(--older); }
+  .sw.none { background: var(--land); border: 1px solid var(--line); }
+
+  .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .zoom svg { width: 20px; height: 20px; }
+
+  .panel {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-titles { min-width: 0; }
+  h2 { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .sub { margin-top: 2px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
+  .ghost {
+    flex: none;
+    min-height: 40px;
+    padding: 0 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: 500 12px/1 var(--font-mono);
+    cursor: pointer;
+  }
+  .panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .note {
+    padding: 8px 16px;
+    border-top: 1px solid var(--line);
+    font: 400 11px/1.3 var(--font-mono);
+    color: var(--muted);
+  }
+  .note a { color: inherit; text-decoration: underline; }
+
+  .story {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  @media (hover: hover) { .story:hover { background: var(--hover); } }
+  .story:focus-visible { outline-offset: -2px; }
+  .story .title { display: block; margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
+  .meta .code { color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  .meta .new {
+    color: var(--hit-text);
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .empty { padding: 20px 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Headline atlas</h1>
+      <p class="tag">Newest stories by country</p>
+    </div>
+    <span class="pill" id="modePill">Loading</span>
+  </header>
+
+  <section class="map" id="map" aria-label="World map">
+    <ul class="legend" aria-label="Map key">
+      <li class="lead">Newest story</li>
+      <li><i class="sw fresh"></i>Under 30 min</li>
+      <li><i class="sw recent"></i>Under 2 h</li>
+      <li><i class="sw older"></i>Older</li>
+      <li><i class="sw none"></i>None</li>
+    </ul>
+    <div class="zoom">
+      <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+      <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="zoomHome" aria-label="Show whole world">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <div class="panel-head">
+      <div class="panel-titles">
+        <h2 id="panelTitle">Latest worldwide</h2>
+        <p class="sub" id="panelSub"></p>
+      </div>
+      <button type="button" class="ghost" id="backBtn" hidden>All countries</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+    <p class="note" id="noteText"></p>
+  </section>
+</div>
+
+<script>
+  // Collects the world map shapes from the map file below.
+  window.jsVectorMap = {
+    maps: {},
+    addMap: function (name, mapData) { this.maps[name] = mapData; }
+  };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsvectormap/1.5.0/maps/world.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var mapEl = document.getElementById("map");
+  var data = window.jsVectorMap && window.jsVectorMap.maps && window.jsVectorMap.maps.world;
+  if (!data || !data.paths) {
+    var err = document.createElement("p");
+    err.className = "map-error";
+    err.textContent = "The map could not load. Check your connection and reload the page.";
+    mapEl.insertBefore(err, mapEl.firstChild);
+    return;
+  }
+
+  /* ---------- Sample news (shown only until live news arrives, or if it cannot load) ---------- */
+  var CODES = ["US","CA","MX","BR","AR","CO","CL","PE","GB","IE","FR","DE","NL","BE","ES","PT","IT","CH","AT","PL","UA","SE","NO","FI","DK","GR","TR","RU","IL","SA","AE","IR","EG","MA","NG","ET","KE","ZA","IN","PK","CN","JP","KR","TH","VN","PH","ID","SG","AU","NZ"];
+  var TOPICS = [
+    "Parliament debates new budget plan",
+    "Storm warning issued for coastal regions",
+    "Central bank holds interest rates steady",
+    "National team names squad for next fixture",
+    "Rail strike enters second day",
+    "Health ministry opens vaccination drive",
+    "Court hears appeal in landmark case",
+    "Harvest forecast lifts farm exports",
+    "Talks resume on regional energy deal",
+    "City opens new metro line to the airport"
+  ];
+  var SOURCES = ["Sample Wire", "Sample Daily", "Sample Press", "Sample Times"];
+
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+
+  function makeSample() {
+    var out = {};
+    CODES.forEach(function (code) {
+      if (!data.paths[code]) return;
+      var h = hash(code);
+      var count = 2 + (h % 4);
+      var newest = 2 + (h % 330);
+      var list = [];
+      for (var i = 0; i < count; i++) {
+        list.push({
+          title: TOPICS[(h + i * 3) % TOPICS.length],
+          source: SOURCES[((h >> 2) + i) % SOURCES.length],
+          url: "https://example.com/",
+          minutesAgo: newest + i * (25 + ((h >> 4) + i * 7) % 90)
+        });
+      }
+      out[code] = list;
+    });
+    return out;
+  }
+
+  function ago(min) {
+    if (min < 60) return min + " min ago";
+    if (min < 1440) return Math.round(min / 60) + " h ago";
+    return Math.round(min / 1440) + " d ago";
+  }
+
+  /* ---------- News state ---------- */
+  var news = {};
+  var live = false;
+  var loading = true;
+  var lastUpdatedAt = null;
+
+  /* ---------- Draw the map ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "World map. Tap a country to read its headlines.");
+  var g = document.createElementNS(NS, "g");
+  var pathEls = {};
+
+  Object.keys(data.paths).forEach(function (code) {
+    var p = document.createElementNS(NS, "path");
+    p.setAttribute("d", data.paths[code].path);
+    p.setAttribute("data-code", code);
+    var t = document.createElementNS(NS, "title");
+    t.textContent = data.paths[code].name;
+    p.appendChild(t);
+    g.appendChild(p);
+    pathEls[code] = p;
+  });
+  svg.appendChild(g);
+  mapEl.insertBefore(svg, mapEl.firstChild);
+
+  function colourMap() {
+    Object.keys(pathEls).forEach(function (code) {
+      var p = pathEls[code];
+      p.classList.remove("fresh", "recent", "older");
+      var list = news[code];
+      if (list && list.length) {
+        var m = list[0].minutesAgo;
+        p.classList.add(m <= 30 ? "fresh" : m <= 120 ? "recent" : "older");
+      }
+    });
+  }
+
+  var bb = g.getBBox();
+  var size = { w: 1, h: 1 };
+  var view = { cx: 0, cy: 0, s: 1 };
+  var sMin = 1, sMax = 40;
+  var homeMode = true;
+  var selected = null;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function measure() {
+    var r = mapEl.getBoundingClientRect();
+    size.w = Math.max(1, r.width);
+    size.h = Math.max(1, r.height);
+    sMin = Math.min(size.w / (bb.width * 1.02), size.h / (bb.height * 1.02));
+    sMax = sMin * 40;
+  }
+  function homeView() { return { cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2, s: sMin }; }
+  function clampCenter() {
+    view.cx = clamp(view.cx, bb.x, bb.x + bb.width);
+    view.cy = clamp(view.cy, bb.y, bb.y + bb.height);
+  }
+  function apply() {
+    var w = size.w / view.s, h = size.h / view.s;
+    svg.setAttribute("viewBox", (view.cx - w / 2) + " " + (view.cy - h / 2) + " " + w + " " + h);
+  }
+  function zoomAt(f, px, py) {
+    var ns = clamp(view.s * f, sMin, sMax);
+    var mx = view.cx + (px - size.w / 2) / view.s;
+    var my = view.cy + (py - size.h / 2) / view.s;
+    view.s = ns;
+    view.cx = mx - (px - size.w / 2) / view.s;
+    view.cy = my - (py - size.h / 2) / view.s;
+    clampCenter();
+    apply();
+  }
+
+  var animId = 0;
+  function stopAnim() { if (animId) { cancelAnimationFrame(animId); animId = 0; } }
+  function animateTo(t) {
+    stopAnim();
+    if (reduceMotion) { view.cx = t.cx; view.cy = t.cy; view.s = t.s; apply(); return; }
+    var from = { cx: view.cx, cy: view.cy, s: view.s };
+    var start = performance.now();
+    var dur = 520;
+    function step(now) {
+      var k = Math.min(1, (now - start) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      view.s = from.s * Math.pow(t.s / from.s, e);
+      view.cx = from.cx + (t.cx - from.cx) * e;
+      view.cy = from.cy + (t.cy - from.cy) * e;
+      apply();
+      animId = k < 1 ? requestAnimationFrame(step) : 0;
+    }
+    animId = requestAnimationFrame(step);
+  }
+
+  /* ---------- Drag, pinch and wheel ---------- */
+  var pointers = {};
+  var tap = null;
+
+  function localPoint(e) {
+    var r = mapEl.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  svg.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    svg.setPointerCapture(e.pointerId);
+    pointers[e.pointerId] = localPoint(e);
+    stopAnim();
+    var count = Object.keys(pointers).length;
+    if (count === 1) {
+      var pathEl = e.target.closest ? e.target.closest("path") : null;
+      tap = { code: pathEl ? pathEl.getAttribute("data-code") : null, x: e.clientX, y: e.clientY, moved: false };
+    } else if (tap) {
+      tap.moved = true;
+    }
+  });
+
+  svg.addEventListener("pointermove", function (e) {
+    var prev = pointers[e.pointerId];
+    if (!prev) return;
+    var cur = localPoint(e);
+    var ids = Object.keys(pointers);
+    if (ids.length === 1) {
+      if (tap && !tap.moved && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap.moved = true;
+      if (tap && tap.moved) {
+        homeMode = false;
+        view.cx -= (cur.x - prev.x) / view.s;
+        view.cy -= (cur.y - prev.y) / view.s;
+        clampCenter();
+        apply();
+      }
+    } else if (ids.length === 2) {
+      homeMode = false;
+      var otherId = ids[0] === String(e.pointerId) ? ids[1] : ids[0];
+      var o = pointers[otherId];
+      var d0 = Math.hypot(prev.x - o.x, prev.y - o.y);
+      var d1 = Math.hypot(cur.x - o.x, cur.y - o.y);
+      var shiftX = (cur.x + o.x) / 2 - (prev.x + o.x) / 2;
+      var shiftY = (cur.y + o.y) / 2 - (prev.y + o.y) / 2;
+      view.cx -= shiftX / view.s;
+      view.cy -= shiftY / view.s;
+      if (d0 > 0) zoomAt(d1 / d0, (cur.x + o.x) / 2, (cur.y + o.y) / 2);
+      else { clampCenter(); apply(); }
+    }
+    pointers[e.pointerId] = cur;
+  });
+
+  function endPointer(e) {
+    if (!pointers[e.pointerId]) return;
+    delete pointers[e.pointerId];
+    if (Object.keys(pointers).length === 0) {
+      if (tap && !tap.moved && e.type === "pointerup" && tap.code) selectCountry(tap.code);
+      tap = null;
+    }
+  }
+  svg.addEventListener("pointerup", endPointer);
+  svg.addEventListener("pointercancel", endPointer);
+
+  mapEl.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    stopAnim();
+    homeMode = false;
+    var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    var p = localPoint(e);
+    zoomAt(Math.exp(-dy * 0.0015), p.x, p.y);
+  }, { passive: false });
+
+  document.getElementById("zoomIn").addEventListener("click", function () {
+    homeMode = false;
+    animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s * 1.8, sMin, sMax) });
+  });
+  document.getElementById("zoomOut").addEventListener("click", function () {
+    homeMode = false;
+    animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s / 1.8, sMin, sMax) });
+  });
+  document.getElementById("zoomHome").addEventListener("click", function () {
+    selectCountry(null);
+  });
+
+  /* ---------- Story panel ---------- */
+  var titleEl = document.getElementById("panelTitle");
+  var subEl = document.getElementById("panelSub");
+  var bodyEl = document.getElementById("panelBody");
+  var backBtn = document.getElementById("backBtn");
+  var pillEl = document.getElementById("modePill");
+  var noteEl = document.getElementById("noteText");
+
+  function make(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function makeTitle(text) {
+    var t = make("span", "title", text);
+    t.setAttribute("dir", "auto");
+    return t;
+  }
+
+  function renderStatus() {
+    pillEl.textContent = live ? "Live" : loading ? "Loading" : "Sample data";
+    pillEl.className = live ? "pill live" : "pill";
+    while (noteEl.firstChild) noteEl.removeChild(noteEl.firstChild);
+    if (live) {
+      noteEl.appendChild(document.createTextNode("News data from the "));
+      var a = make("a", null, "GDELT Project");
+      a.href = "https://www.gdeltproject.org/";
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      noteEl.appendChild(a);
+      noteEl.appendChild(document.createTextNode(". Stories open on the outlet's own site."));
+    } else if (loading) {
+      noteEl.textContent = "Loading the latest stories.";
+    } else {
+      noteEl.textContent = "Live news is not available yet. These are sample headlines to show the layout.";
+    }
+  }
+
+  function metaRow(code, s, showCountry) {
+    var row = make("span", "meta");
+    if (showCountry) {
+      row.appendChild(make("span", "code", code));
+      row.appendChild(make("span", "cname", data.paths[code].name));
+    } else if (s.source) {
+      row.appendChild(make("span", "src", s.source));
+    }
+    row.appendChild(make("span", "when", ago(s.minutesAgo)));
+    if (s.minutesAgo <= 30) row.appendChild(make("span", "new", "New"));
+    return row;
+  }
+
+  function renderPanel(keepScroll) {
+    var top = bodyEl.scrollTop;
+    while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
+    bodyEl.scrollTop = 0;
+
+    if (!selected) {
+      var codes = Object.keys(news);
+      titleEl.textContent = "Latest worldwide";
+      backBtn.hidden = true;
+      if (loading && codes.length === 0) {
+        subEl.textContent = "Loading latest stories";
+        return;
+      }
+      subEl.textContent = codes.length + " countries with stories. Tap one to zoom in.";
+      var all = [];
+      codes.forEach(function (c) {
+        news[c].forEach(function (s) { all.push({ code: c, story: s }); });
+      });
+      all.sort(function (a, b) { return a.story.minutesAgo - b.story.minutesAgo; });
+      all.slice(0, 12).forEach(function (item) {
+        var b = make("button", "story");
+        b.type = "button";
+        b.appendChild(metaRow(item.code, item.story, true));
+        b.appendChild(makeTitle(item.story.title));
+        b.addEventListener("click", function () { selectCountry(item.code); });
+        bodyEl.appendChild(b);
+      });
+      if (keepScroll) bodyEl.scrollTop = top;
+      return;
+    }
+
+    var name = data.paths[selected] ? data.paths[selected].name : selected;
+    titleEl.textContent = name;
+    backBtn.hidden = false;
+    var list = news[selected];
+    if (!list) {
+      subEl.textContent = "No stories yet";
+      bodyEl.appendChild(make("p", "empty", "There are no stories for " + name + " right now. Countries shaded blue have stories."));
+      return;
+    }
+    subEl.textContent = list.length + " stories. Newest " + ago(list[0].minutesAgo) + ".";
+    list.forEach(function (s) {
+      var a = make("a", "story");
+      a.href = s.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.appendChild(metaRow(selected, s, false));
+      a.appendChild(makeTitle(s.title));
+      bodyEl.appendChild(a);
+    });
+    if (keepScroll) bodyEl.scrollTop = top;
+  }
+
+  function selectCountry(code) {
+    if (selected && pathEls[selected]) pathEls[selected].classList.remove("sel");
+    selected = code && pathEls[code] ? code : null;
+    if (selected) {
+      homeMode = false;
+      var p = pathEls[selected];
+      p.classList.add("sel");
+      g.appendChild(p);
+      var b = p.getBBox();
+      var s = clamp(Math.min(size.w * 0.6 / b.width, size.h * 0.55 / b.height), sMin, sMin * 10);
+      animateTo({ cx: b.x + b.width / 2, cy: b.y + b.height / 2, s: s });
+    } else {
+      homeMode = true;
+      animateTo(homeView());
+    }
+    renderPanel(false);
+  }
+
+  backBtn.addEventListener("click", function () { selectCountry(null); });
+
+  /* ---------- Load the news ---------- */
+  function toMinutes(iso) {
+    var t = Date.parse(iso);
+    if (isNaN(t)) return 9999;
+    return Math.max(1, Math.round((Date.now() - t) / 60000));
+  }
+
+  function convert(countries) {
+    var out = {};
+    Object.keys(countries || {}).forEach(function (code) {
+      if (!data.paths[code] || !Array.isArray(countries[code])) return;
+      var list = countries[code]
+        .filter(function (a) {
+          return a && a.title && typeof a.url === "string" &&
+            (a.url.indexOf("https://") === 0 || a.url.indexOf("http://") === 0);
+        })
+        .map(function (a) {
+          return {
+            title: String(a.title),
+            source: String(a.source || ""),
+            url: a.url,
+            minutesAgo: toMinutes(a.publishedAt)
+          };
+        });
+      list.sort(function (x, y) { return x.minutesAgo - y.minutesAgo; });
+      if (list.length) out[code] = list;
+    });
+    return out;
+  }
+
+  function setNews(newData, isLive, keepScroll) {
+    news = newData;
+    live = isLive;
+    loading = false;
+    colourMap();
+    renderStatus();
+    renderPanel(keepScroll);
+  }
+
+  function loadNews() {
+    return fetch("headlines.json?t=" + Date.now())
+      .then(function (res) {
+        if (!res.ok) throw new Error("status " + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        var converted = convert(json.countries);
+        if (Object.keys(converted).length === 0) throw new Error("no stories yet");
+        if (live && json.updatedAt === lastUpdatedAt) return;
+        lastUpdatedAt = json.updatedAt;
+        setNews(converted, true, live);
+      })
+      .catch(function () {
+        if (!live) setNews(makeSample(), false, false);
+      });
+  }
+
+  /* ---------- Start ---------- */
+  measure();
+  var h0 = homeView();
+  view.cx = h0.cx; view.cy = h0.cy; view.s = h0.s;
+  apply();
+  renderStatus();
+  renderPanel(false);
+  loadNews();
+  setInterval(loadNews, 5 * 60 * 1000);
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      measure();
+      if (homeMode && !selected) {
+        var h = homeView();
+        view.cx = h.cx; view.cy = h.cy; view.s = h.s;
+      } else {
+        view.s = clamp(view.s, sMin, sMax);
+        clampCenter();
+      }
+      apply();
+    }).observe(mapEl);
+  }
+})();
+</script>
+</body>
+</html>
