@@ -3,56 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Headline atlas">
 <title>Headline atlas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@600;700&display=swap">
 <style>
-  /* Layout: a map card on top and a story panel below it; side by side on wide screens.
-     Colour: stronger blue means a fresher newest story. Orange-red is kept for the selected country and "new". */
+  /* Layout: brand bar, a scrolling ticker, then the map with a story panel beside it (below it on phones).
+     Look: a night map. Amber means breaking, teal means recent, blue means older. Gold marks places you explored. */
   :root {
-    color-scheme: light;
+    color-scheme: dark;
+    --bg: #050d18;
+    --ocean-a: #0c2646;
+    --ocean-b: #061326;
+    --land: #1a2f48;
+    --land-edge: #08121f;
+    --grat: rgba(130, 175, 235, 0.08);
+    --panel: #0b1a2d;
+    --card: #10233b;
+    --glass: rgba(8, 20, 36, 0.82);
+    --ink: #eaf2ff;
+    --muted: #8ba2bd;
+    --line: rgba(140, 180, 230, 0.16);
+    --hot: #ffb347;
+    --hot-fill: #d98a2a;
+    --warm: #3fd6c6;
+    --warm-fill: #1f9e92;
+    --cool: #6b9bff;
+    --cool-fill: #3a68bd;
+    --sel: #ffffff;
+    --gold: #f5c451;
+    --on-hot: #1a1204;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --font-display: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     -webkit-text-size-adjust: 100%;
   }
-  :root {
-    --bg: #eef2f4;
-    --panel: #fbfcfc;
-    --glass: rgba(251, 252, 252, 0.9);
-    --ocean: #d9e5ec;
-    --land: #c4d0d8;
-    --fresh: #1f47a6;
-    --recent: #5b82cf;
-    --older: #a5bde4;
-    --hit: #e4572e;
-    --hit-text: #b8381a;
-    --ink: #14212b;
-    --muted: #55666f;
-    --line: #cfdae0;
-    --hover: #f0f4f6;
-    --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0d151b;
-      --panel: #15212a;
-      --glass: rgba(21, 33, 42, 0.9);
-      --ocean: #101c25;
-      --land: #243542;
-      --fresh: #8fb4ff;
-      --recent: #5b82cf;
-      --older: #3b5a8f;
-      --hit: #ff7a52;
-      --hit-text: #ff9a78;
-      --ink: #e7eff3;
-      --muted: #94a7b3;
-      --line: #263743;
-      --hover: #1b2a35;
-      color-scheme: dark;
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #e9f0f6;
+      --ocean-a: #d3e6f4;
+      --ocean-b: #bcd6ea;
+      --land: #eef3f7;
+      --land-edge: #aac2d6;
+      --grat: rgba(40, 90, 150, 0.1);
+      --panel: #f8fbfd;
+      --card: #ffffff;
+      --glass: rgba(255, 255, 255, 0.86);
+      --ink: #0e2038;
+      --muted: #52687f;
+      --line: rgba(30, 70, 120, 0.16);
+      --hot: #e8890c;
+      --hot-fill: #f0a13a;
+      --warm: #0fa596;
+      --warm-fill: #35c0b1;
+      --cool: #3b6fd8;
+      --cool-fill: #6f97e6;
+      --sel: #0e2038;
+      --gold: #c98f00;
+      --on-hot: #ffffff;
+      --shadow: 0 10px 26px rgba(20, 50, 90, 0.16);
     }
   }
  
@@ -66,359 +82,508 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.4;
-    padding-block: 8px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 10px;
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    overflow: hidden;
   }
   h1, h2, p, ul { margin: 0; }
   ul { padding: 0; list-style: none; }
-  button { font: inherit; color: inherit; }
-  button:focus-visible, a:focus-visible { outline: 2px solid var(--fresh); outline-offset: 2px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
  
   .app {
     height: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 44fr) minmax(0, 56fr);
-    gap: 12px;
-  }
-  @media (min-width: 860px) {
-    .app { grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr); }
-    .top { grid-column: 1 / -1; }
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 10px;
   }
  
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-  h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
-  .tag { margin-top: 2px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
-  .pill {
-    flex: none;
-    font: 500 11px/1 var(--font-mono);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 5px 9px;
+  /* ----- Top bar ----- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { flex: none; width: 34px; height: 34px; color: var(--hot); }
+  h1 { font: 700 18px/1.1 var(--font-display); letter-spacing: -0.01em; }
+  .tag { margin-top: 3px; font: 400 11.5px/1.2 var(--font-sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips { display: flex; align-items: center; gap: 8px; flex: none; }
+  .chip {
+    display: flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 11px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 999px;
+    font: 500 12px/1 var(--font-mono); color: var(--ink);
+    white-space: nowrap;
   }
-  .pill.live { color: var(--fresh); border-color: currentColor; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .chip.live .live-dot { background: var(--warm); box-shadow: 0 0 0 0 var(--warm); animation: beat 2s ease-out infinite; }
+  .chip .muted { color: var(--muted); }
+  .ring { width: 22px; height: 22px; flex: none; }
+  .ring circle { fill: none; stroke-width: 3.5; }
+  .ring .track { stroke: var(--line); }
+  .ring .bar { stroke: var(--gold); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.7s cubic-bezier(.2, .8, .2, 1); }
+  .streak svg { width: 13px; height: 13px; color: var(--hot); }
+  @media (max-width: 560px) {
+    .tag { display: none; }
+    .chip .long { display: none; }
+  }
+  @keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(63, 214, 198, 0.55); } 100% { box-shadow: 0 0 0 9px rgba(63, 214, 198, 0); } }
+ 
+  /* ----- Ticker ----- */
+  .ticker {
+    position: relative; overflow: hidden; height: 36px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  }
+  .tk-track { display: flex; width: max-content; height: 100%; animation: marquee var(--dur, 90s) linear infinite; }
+  .ticker:hover .tk-track, .ticker:focus-within .tk-track { animation-play-state: paused; }
+  .tk {
+    display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 18px;
+    background: none; border: 0; font-size: 13px; color: var(--ink); white-space: nowrap;
+  }
+  .tk b { font-weight: 600; }
+  .tk .t { color: var(--muted); max-width: 46ch; overflow: hidden; text-overflow: ellipsis; }
+  .tk:hover .t { color: var(--ink); }
+  .pip { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--cool); }
+  .pip.hot { background: var(--hot); box-shadow: 0 0 8px var(--hot); }
+  .pip.warm { background: var(--warm); }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+ 
+  /* ----- Stage ----- */
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42fr) minmax(0, 58fr); gap: 10px; min-height: 0; }
+  @media (min-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: minmax(0, 1fr); }
+  }
  
   .map {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    background: var(--ocean);
-    border-radius: 14px;
-    overflow: hidden;
+    position: relative; min-width: 0; min-height: 0; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 18px;
+    background: radial-gradient(120% 90% at 50% 30%, var(--ocean-a), var(--ocean-b));
+    box-shadow: var(--shadow);
   }
-  .map svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    cursor: grab;
-  }
+  .map svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
   .map svg:active { cursor: grabbing; }
-  .map path {
-    fill: var(--land);
-    stroke: var(--ocean);
-    stroke-width: 0.6px;
-    vector-effect: non-scaling-stroke;
+  .sphere { fill: url(#og); }
+  .grat { fill: none; stroke: var(--grat); stroke-width: 0.5px; vector-effect: non-scaling-stroke; }
+  .land path {
+    fill: var(--land); stroke: var(--land-edge); stroke-width: 0.5px; vector-effect: non-scaling-stroke;
+    transition: fill 0.3s;
   }
-  .map path.older { fill: var(--older); }
-  .map path.recent { fill: var(--recent); }
-  .map path.fresh { fill: var(--fresh); }
-  .map path.sel { fill: var(--hit); }
-  @media (hover: hover) {
-    .map path:hover { stroke: var(--ink); stroke-width: 1px; }
-  }
-  .map-error { padding: 24px 16px; color: var(--muted); }
+  .land path.c-hot { fill: var(--hot-fill); }
+  .land path.c-warm { fill: var(--warm-fill); }
+  .land path.c-cool { fill: var(--cool-fill); }
+  .land path.done { stroke: var(--gold); stroke-width: 1.2px; }
+  .land path.sel { fill: var(--sel); stroke: var(--sel); }
+  .moving .land path { stroke: none; }
+  @media (hover: hover) { .land path.hov { filter: brightness(1.28); } }
+ 
+  .mk { cursor: pointer; color: var(--cool); }
+  .mk.warm { color: var(--warm); }
+  .mk.hot { color: var(--hot); }
+  .mk .hit { fill: transparent; }
+  .mk .dot { fill: currentColor; stroke: var(--ocean-b); stroke-width: 1.5px; }
+  .mk.allread .dot { fill: var(--ocean-b); stroke: currentColor; stroke-width: 2px; }
+  .mk .pulse { fill: none; stroke: currentColor; stroke-width: 1.5px; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .mk.hot .pulse, .mk.sel .pulse { animation: ping 2.2s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(0.7); opacity: 0.95; } 100% { transform: scale(2.3); opacity: 0; } }
  
   .legend {
-    position: absolute;
-    left: 10px;
-    bottom: 10px;
-    max-width: calc(100% - 76px);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    padding: 7px 10px;
-    background: var(--glass);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    font: 400 11px/1.2 var(--font-mono);
-    color: var(--muted);
+    position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 76px);
+    display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 8px 11px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font: 400 11px/1.2 var(--font-mono); color: var(--muted);
   }
-  .legend li { display: flex; align-items: center; gap: 5px; }
-  .legend .lead { color: var(--ink); }
-  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
-  .sw.fresh { background: var(--fresh); }
-  .sw.recent { background: var(--recent); }
-  .sw.older { background: var(--older); }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.hot { background: var(--hot-fill); } .sw.warm { background: var(--warm-fill); } .sw.cool { background: var(--cool-fill); }
   .sw.none { background: var(--land); border: 1px solid var(--line); }
+  .sw.done { background: transparent; border: 2px solid var(--gold); }
  
   .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
   .zoom button {
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    background: var(--glass);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    font-size: 22px;
-    line-height: 1;
-    cursor: pointer;
+    width: 42px; height: 42px; display: grid; place-items: center; padding: 0;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-size: 22px; line-height: 1;
+    transition: transform 0.15s, background 0.15s;
   }
-  .zoom svg { width: 20px; height: 20px; }
+  .zoom button:hover { background: var(--card); }
+  .zoom button:active { transform: scale(0.94); }
+  .zoom svg { width: 19px; height: 19px; }
  
+  .tip {
+    position: absolute; z-index: 3; pointer-events: none; max-width: 240px;
+    padding: 8px 11px; background: var(--glass); border: 1px solid var(--line); border-radius: 10px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: var(--shadow);
+    font-size: 13px; opacity: 0; transition: opacity 0.12s;
+  }
+  .tip.show { opacity: 1; }
+  .tip b { display: block; font: 600 13px/1.2 var(--font-display); }
+  .tip span { color: var(--muted); font: 400 11.5px/1.3 var(--font-mono); }
+ 
+  .loader {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
+    color: var(--muted); font: 400 13px/1.3 var(--font-sans); text-align: center; padding: 20px;
+  }
+  .spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--hot); animation: spin 0.9s linear infinite; }
+  .loader.err .spin { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+ 
+  /* ----- Panel ----- */
   .panel {
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
+    min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
   }
-  .panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-  }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; }
   .panel-titles { min-width: 0; }
-  h2 { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-  .sub { margin-top: 2px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
+  h2 { font: 700 20px/1.15 var(--font-display); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .sub { margin-top: 5px; font: 400 12px/1.3 var(--font-mono); color: var(--muted); }
   .ghost {
-    flex: none;
-    min-height: 40px;
-    padding: 0 12px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    font: 500 12px/1 var(--font-mono);
-    cursor: pointer;
+    flex: none; height: 38px; padding: 0 13px; display: flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 11px; font: 500 12px/1 var(--font-mono);
   }
-  .panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .note {
-    padding: 8px 16px;
-    border-top: 1px solid var(--line);
-    font: 400 11px/1.3 var(--font-mono);
-    color: var(--muted);
-  }
-  .note a { color: inherit; text-decoration: underline; }
+  .ghost:hover { border-color: var(--hot); }
+  .ghost svg { width: 14px; height: 14px; }
+  .panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 14px; display: grid; align-content: start; grid-auto-rows: max-content; gap: 9px; }
+  .note { padding: 9px 16px; border-top: 1px solid var(--line); font: 400 11px/1.35 var(--font-mono); color: var(--muted); }
  
-  .story {
-    display: block;
-    width: 100%;
-    padding: 12px 16px;
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    text-align: start;
-    color: inherit;
-    text-decoration: none;
-    cursor: pointer;
+  .quest {
+    display: grid; gap: 10px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 14%, var(--card)), var(--card));
   }
-  @media (hover: hover) { .story:hover { background: var(--hover); } }
-  .story:focus-visible { outline-offset: -2px; }
-  .story .title { display: block; margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
-  .meta .code { color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
-  .meta .new {
-    color: var(--hit-text);
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    padding: 1px 4px;
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  .quest-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .quest b { font: 700 15px/1.2 var(--font-display); }
+  .quest small { display: block; margin-top: 3px; font: 400 12px/1.3 var(--font-sans); color: var(--muted); }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--gold), var(--hot)); transition: width 0.7s cubic-bezier(.2, .8, .2, 1); }
+  .btn {
+    flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px;
+    background: var(--hot); color: var(--on-hot); border: 0; border-radius: 12px;
+    font: 700 13px/1 var(--font-display);
+    transition: transform 0.15s, filter 0.15s;
   }
-  .empty { padding: 20px 16px; color: var(--muted); }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(0.96); }
+  .btn svg { width: 17px; height: 17px; }
+ 
+  .chips2 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tagchip { padding: 4px 9px; border: 1px solid var(--line); border-radius: 99px; font: 500 11px/1.2 var(--font-mono); color: var(--muted); }
+  .tagchip.hot { color: var(--hot); border-color: currentColor; }
+  .tagchip.gold { color: var(--gold); border-color: currentColor; }
+ 
+  .card {
+    position: relative; display: flex; align-items: flex-start; gap: 11px; width: 100%;
+    padding: 12px 12px 12px 15px; text-align: start; color: inherit; text-decoration: none;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    animation: rise 0.38s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 38ms);
+    transition: transform 0.18s, border-color 0.18s;
+  }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cool); }
+  .card.hot::before { background: var(--hot); }
+  .card.warm::before { background: var(--warm); }
+  @media (hover: hover) { .card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--hot) 55%, var(--line)); } }
+  .card:focus-visible { outline-offset: 1px; }
+  .av {
+    flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+    background: hsl(var(--h, 210) 48% 36%); color: #fff; font: 700 12px/1 var(--font-display); letter-spacing: 0.02em;
+  }
+  .cbody { min-width: 0; flex: 1; display: grid; gap: 5px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
+  .meta .src { color: var(--ink); font-weight: 500; }
+  .badge-new { padding: 2px 6px; border-radius: 6px; background: var(--hot); color: var(--on-hot); font: 700 10px/1.1 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
+  .title { font: 600 15px/1.35 var(--font-sans); text-wrap: pretty; overflow-wrap: anywhere; }
+  .card.read .title { font-weight: 500; color: var(--muted); }
+  .unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hot); margin-top: 6px; flex: none; }
+  .card.read .unread-dot { display: none; }
+  .code { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); }
+  .empty { padding: 22px 6px; color: var(--muted); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+ 
+  /* ----- Toast and confetti ----- */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 20;
+    transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--gold); box-shadow: var(--shadow);
+    font: 600 14px/1.3 var(--font-display); text-align: center;
+    transition: transform 0.35s cubic-bezier(.2, .8, .2, 1), opacity 0.25s;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 19; }
+ 
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
+    .ticker { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+    .tk-track { animation: none; }
+  }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 </head>
 <body>
- 
 <div class="app">
   <header class="top">
-    <div>
-      <h1>Headline atlas</h1>
-      <p class="tag">Newest stories by country</p>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="6" ry="14"/><path d="M4.5 14h27M4.5 22h27"/>
+        <circle cx="27" cy="9" r="3.4" fill="currentColor" stroke="none"/>
+      </svg>
+      <div>
+        <h1>Headline atlas</h1>
+        <p class="tag">Newest English stories, country by country</p>
+      </div>
     </div>
-    <span class="pill" id="modePill">Loading</span>
+    <div class="chips">
+      <div class="chip" id="statusChip"><i class="live-dot"></i><span id="statusText">Connecting</span><span class="muted long" id="updatedText"></span></div>
+      <div class="chip streak" id="streakChip" hidden title="Days in a row you opened the atlas">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.2c.3 3-1 4.6-2.4 6.2-1.2 1.4-2.2 2.6-2.2 4.7a4.2 4.2 0 0 0 1.5 3.3c-.3-1.8.5-3 1.6-4 .9 1.5 3.7 2.5 3.7 5.1 0 .8-.2 1.5-.6 2 2-.9 3.4-2.9 3.4-5.4 0-3.4-2.4-5.2-3.3-7.6-.4-1-.6-1.8-1.7-2.3z"/></svg>
+        <span id="streakText">1</span>
+      </div>
+    </div>
   </header>
  
-  <section class="map" id="map" aria-label="World map">
-    <ul class="legend" aria-label="Map key">
-      <li class="lead">Newest story</li>
-      <li><i class="sw fresh"></i>Under 30 min</li>
-      <li><i class="sw recent"></i>Under 2 h</li>
-      <li><i class="sw older"></i>Older</li>
-      <li><i class="sw none"></i>None</li>
-    </ul>
-    <div class="zoom">
-      <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
-      <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
-      <button type="button" id="zoomHome" aria-label="Show whole world">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
-      </button>
-    </div>
-  </section>
+  <div class="ticker" id="ticker" aria-label="Latest headlines" hidden><div class="tk-track" id="tkTrack"></div></div>
  
-  <section class="panel" aria-live="polite">
-    <div class="panel-head">
-      <div class="panel-titles">
-        <h2 id="panelTitle">Latest worldwide</h2>
-        <p class="sub" id="panelSub"></p>
+  <main class="stage">
+    <section class="map" id="map" aria-label="World map">
+      <div class="loader" id="loader"><i class="spin"></i><span id="loaderText">Drawing the world</span></div>
+      <ul class="legend" aria-label="Map key">
+        <li><i class="sw hot"></i>Under 30 min</li>
+        <li><i class="sw warm"></i>Under 2 h</li>
+        <li><i class="sw cool"></i>Older</li>
+        <li><i class="sw none"></i>No feed</li>
+        <li><i class="sw done"></i>Explored</li>
+      </ul>
+      <div class="zoom">
+        <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+        <button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="zoomHome" aria-label="Show whole world">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        </button>
       </div>
-      <button type="button" class="ghost" id="backBtn" hidden>All countries</button>
-    </div>
-    <div class="panel-body" id="panelBody"></div>
-    <p class="note" id="noteText"></p>
-  </section>
+      <div class="tip" id="tip" role="presentation"><b id="tipName"></b><span id="tipSub"></span></div>
+    </section>
+ 
+    <section class="panel" id="panel" aria-label="Headlines">
+      <div class="panel-head">
+        <div class="panel-titles">
+          <h2 id="panelTitle">Hot right now</h2>
+          <p class="sub" id="panelSub"></p>
+          <div class="chips2" id="panelChips"></div>
+        </div>
+        <button type="button" class="ghost" id="backBtn" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>World
+        </button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+      <p class="note" id="noteText"></p>
+    </section>
+  </main>
 </div>
  
-<script>
-  // Collects the world map shapes from the map file below.
-  window.jsVectorMap = {
-    maps: {},
-    addMap: function (name, mapData) { this.maps[name] = mapData; }
-  };
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsvectormap/1.5.0/maps/world.min.js"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+ 
 <script>
 (function () {
   "use strict";
  
-  var mapEl = document.getElementById("map");
-  var data = window.jsVectorMap && window.jsVectorMap.maps && window.jsVectorMap.maps.world;
-  if (!data || !data.paths) {
-    var err = document.createElement("p");
-    err.className = "map-error";
-    err.textContent = "The map could not load. Check your connection and reload the page.";
-    mapEl.insertBefore(err, mapEl.firstChild);
-    return;
-  }
- 
-  /* ---------- Sample news (shown only until live news arrives, or if it cannot load) ---------- */
-  var CODES = ["US","CA","MX","BR","AR","CO","CL","PE","GB","IE","FR","DE","NL","BE","ES","PT","IT","CH","AT","PL","UA","SE","NO","FI","DK","GR","TR","RU","IL","SA","AE","IR","EG","MA","NG","ET","KE","ZA","IN","PK","CN","JP","KR","TH","VN","PH","ID","SG","AU","NZ"];
-  var TOPICS = [
-    "Parliament debates new budget plan",
-    "Storm warning issued for coastal regions",
-    "Central bank holds interest rates steady",
-    "National team names squad for next fixture",
-    "Rail strike enters second day",
-    "Health ministry opens vaccination drive",
-    "Court hears appeal in landmark case",
-    "Harvest forecast lifts farm exports",
-    "Talks resume on regional energy deal",
-    "City opens new metro line to the airport"
-  ];
-  var SOURCES = ["Sample Wire", "Sample Daily", "Sample Press", "Sample Times"];
- 
-  function hash(str) {
-    var h = 2166136261;
-    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
- 
-  function makeSample() {
-    var out = {};
-    CODES.forEach(function (code) {
-      if (!data.paths[code]) return;
-      var h = hash(code);
-      var count = 2 + (h % 4);
-      var newest = 2 + (h % 330);
-      var list = [];
-      for (var i = 0; i < count; i++) {
-        list.push({
-          title: TOPICS[(h + i * 3) % TOPICS.length],
-          source: SOURCES[((h >> 2) + i) % SOURCES.length],
-          url: "https://example.com/",
-          minutesAgo: newest + i * (25 + ((h >> 4) + i * 7) % 90)
-        });
-      }
-      out[code] = list;
-    });
-    return out;
-  }
- 
-  function ago(min) {
-    if (min < 60) return min + " min ago";
-    if (min < 1440) return Math.round(min / 60) + " h ago";
-    return Math.round(min / 1440) + " d ago";
-  }
- 
-  /* ---------- News state ---------- */
-  var news = {};
-  var live = false;
-  var loading = true;
-  var lastUpdatedAt = null;
-  var credit = "";
- 
-  /* ---------- Draw the map ---------- */
+  var $ = function (id) { return document.getElementById(id); };
   var NS = "http://www.w3.org/2000/svg";
-  var svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "World map. Tap a country to read its headlines.");
-  var g = document.createElementNS(NS, "g");
-  var pathEls = {};
- 
-  Object.keys(data.paths).forEach(function (code) {
-    var p = document.createElementNS(NS, "path");
-    p.setAttribute("d", data.paths[code].path);
-    p.setAttribute("data-code", code);
-    var t = document.createElementNS(NS, "title");
-    t.textContent = data.paths[code].name;
-    p.appendChild(t);
-    g.appendChild(p);
-    pathEls[code] = p;
-  });
-  svg.appendChild(g);
-  mapEl.insertBefore(svg, mapEl.firstChild);
- 
-  function colourMap() {
-    Object.keys(pathEls).forEach(function (code) {
-      var p = pathEls[code];
-      p.classList.remove("fresh", "recent", "older");
-      var list = news[code];
-      if (list && list.length) {
-        var m = list[0].minutesAgo;
-        p.classList.add(m <= 30 ? "fresh" : m <= 120 ? "recent" : "older");
-      }
-    });
-  }
- 
-  var bb = g.getBBox();
-  var size = { w: 1, h: 1 };
-  var view = { cx: 0, cy: 0, s: 1 };
-  var sMin = 1, sMax = 40;
-  var homeMode = true;
-  var selected = null;
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  
+  // Map shape data: Natural Earth countries at 1:50 million, with 1:110 million as a lighter fallback.
+  var ATLAS_URLS = [
+    "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json",
+    "https://unpkg.com/world-atlas@2.0.2/countries-50m.json",
+    "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json"
+  ];
+ 
+  // ISO numeric id (used by the map data) -> two-letter country code (used by the news file).
+  var NUM = {
+    "840": "US", "124": "CA", "484": "MX", "076": "BR", "032": "AR", "170": "CO", "152": "CL", "604": "PE",
+    "826": "GB", "372": "IE", "250": "FR", "276": "DE", "528": "NL", "056": "BE", "724": "ES", "620": "PT",
+    "380": "IT", "756": "CH", "040": "AT", "616": "PL", "804": "UA", "752": "SE", "578": "NO", "246": "FI",
+    "208": "DK", "300": "GR", "792": "TR", "643": "RU", "376": "IL", "682": "SA", "784": "AE", "364": "IR",
+    "818": "EG", "504": "MA", "566": "NG", "231": "ET", "404": "KE", "710": "ZA", "356": "IN", "586": "PK",
+    "156": "CN", "392": "JP", "410": "KR", "764": "TH", "704": "VN", "608": "PH", "360": "ID", "702": "SG",
+    "036": "AU", "554": "NZ"
+  };
+  var NAME_FIX = { US: "United States" };
+ 
+  /* ---------- Saved progress (stays on this device) ---------- */
+  var STORE_KEY = "headline-atlas-v1";
+  var save = { read: {}, explored: {}, ms: {}, streak: 0, lastDay: "", best: 0 };
+  (function loadSave() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === "object") {
+          save.read = o.read || {}; save.explored = o.explored || {}; save.ms = o.ms || {};
+          save.streak = o.streak || 0; save.lastDay = o.lastDay || ""; save.best = o.best || 0;
+        }
+      }
+    } catch (e) { /* storage not available: progress just will not be kept */ }
+  })();
+  function persist() {
+    try {
+      var keys = Object.keys(save.read);
+      if (keys.length > 3000) {
+        keys.sort(function (a, b) { return save.read[a] - save.read[b]; });
+        keys.slice(0, keys.length - 2500).forEach(function (k) { delete save.read[k]; });
+      }
+      localStorage.setItem(STORE_KEY, JSON.stringify(save));
+    } catch (e) { /* ignore */ }
+  }
+  function dayKey(d) {
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  var streakNews = "";
+  (function updateStreak() {
+    var today = dayKey(new Date());
+    if (save.lastDay === today) return;
+    var yesterday = dayKey(new Date(Date.now() - 864e5));
+    save.streak = save.lastDay === yesterday ? save.streak + 1 : 1;
+    save.best = Math.max(save.best, save.streak);
+    save.lastDay = today;
+    if (save.streak >= 2) streakNews = "Day " + save.streak + " in a row";
+    persist();
+  })();
+ 
+  /* ---------- State ---------- */
+  var news = {};            // code -> [{ title, source, url, t }] newest first
+  var mode = "loading";     // loading | live | sample
+  var creditText = "";
+  var updatedAt = null;
+  var selected = null;
+  var featByCode = {};
+  var infoCache = {};
+  var pathEls = {};
+  var markerEls = {};
+  var atlasReady = false;
+ 
+  /* ---------- Small helpers ---------- */
+  function make(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function svgEl(tag, cls) {
+    var n = document.createElementNS(NS, tag);
+    if (cls) n.setAttribute("class", cls);
+    return n;
+  }
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function mins(s) { return Math.max(1, Math.round((Date.now() - s.t) / 60000)); }
+  function ago(m) {
+    if (m < 60) return m + " min ago";
+    if (m < 1440) return Math.round(m / 60) + " h ago";
+    return Math.round(m / 1440) + " d ago";
+  }
+  function fresh(m) { return m <= 30 ? "hot" : m <= 120 ? "warm" : "cool"; }
+  function hue(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+    return h;
+  }
+  function initials(name) {
+    var words = String(name).replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return "?";
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  function nameOf(code) {
+    if (NAME_FIX[code]) return NAME_FIX[code];
+    var f = featByCode[code];
+    return f && f.properties && f.properties.name ? f.properties.name : code;
+  }
+  function newestMins(code) { return news[code] && news[code].length ? mins(news[code][0]) : null; }
+  function unreadCount(code) {
+    return (news[code] || []).filter(function (s) { return !save.read[s.url]; }).length;
+  }
+  function totalCountries() { return Object.keys(news).length; }
+  function exploredCount() {
+    return Object.keys(news).filter(function (c) { return save.explored[c]; }).length;
+  }
+ 
+  /* ---------- Toast and confetti ---------- */
+  var toastTimer = 0;
+  function toast(msg) {
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3400);
+  }
+  var fx = $("fx"), fctx = fx.getContext ? fx.getContext("2d") : null;
+  function burst() {
+    if (reduceMotion || !fctx) return;
+    var dpr = window.devicePixelRatio || 1;
+    fx.width = window.innerWidth * dpr; fx.height = window.innerHeight * dpr;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var colors = ["#ffb347", "#3fd6c6", "#6b9bff", "#f5c451", "#ffffff"];
+    var parts = [];
+    for (var i = 0; i < 90; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+      var sp = 6 + Math.random() * 9;
+      parts.push({ x: window.innerWidth / 2, y: window.innerHeight - 70, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        s: 4 + Math.random() * 5, c: colors[i % colors.length], r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4 });
+    }
+    var start = performance.now();
+    (function frame(now) {
+      var k = (now - start) / 1700;
+      fctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (k >= 1) return;
+      parts.forEach(function (p) {
+        p.vy += 0.32; p.vx *= 0.992; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        fctx.save();
+        fctx.globalAlpha = 1 - k * k;
+        fctx.translate(p.x, p.y); fctx.rotate(p.r);
+        fctx.fillStyle = p.c;
+        fctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        fctx.restore();
+      });
+      requestAnimationFrame(frame);
+    })(start);
+  }
+ 
+  /* ---------- Map ---------- */
+  var mapEl = $("map");
+  var W = 1000, H = 520;
+  var svg = null, landG = null, markG = null, projection = null, pathGen = null;
+  var size = { w: 1, h: 1 };
+  var view = { cx: W / 2, cy: H / 2, s: 1 };
+  var sMin = 1, sMax = 40;
+  var homeMode = true;
  
   function measure() {
     var r = mapEl.getBoundingClientRect();
     size.w = Math.max(1, r.width);
     size.h = Math.max(1, r.height);
-    sMin = Math.min(size.w / (bb.width * 1.02), size.h / (bb.height * 1.02));
+    sMin = Math.min(size.w / W, size.h / H);
     sMax = sMin * 40;
   }
-  function homeView() { return { cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2, s: sMin }; }
+  function homeView() { return { cx: W / 2, cy: H / 2, s: sMin }; }
   function clampCenter() {
-    view.cx = clamp(view.cx, bb.x, bb.x + bb.width);
-    view.cy = clamp(view.cy, bb.y, bb.y + bb.height);
+    view.cx = clamp(view.cx, 0, W);
+    view.cy = clamp(view.cy, 0, H);
+  }
+  function placeMarkers() {
+    var k = 1 / view.s;
+    Object.keys(markerEls).forEach(function (code) {
+      var m = markerEls[code];
+      m.g.setAttribute("transform", "translate(" + m.x.toFixed(2) + " " + m.y.toFixed(2) + ") scale(" + k + ")");
+    });
   }
   function apply() {
+    if (!svg) return;
     var w = size.w / view.s, h = size.h / view.s;
     svg.setAttribute("viewBox", (view.cx - w / 2) + " " + (view.cy - h / 2) + " " + w + " " + h);
+    placeMarkers();
   }
   function zoomAt(f, px, py) {
     var ns = clamp(view.s * f, sMin, sMax);
@@ -430,7 +595,6 @@
     clampCenter();
     apply();
   }
- 
   var animId = 0;
   function stopAnim() { if (animId) { cancelAnimationFrame(animId); animId = 0; } }
   function animateTo(t) {
@@ -438,305 +602,591 @@
     if (reduceMotion) { view.cx = t.cx; view.cy = t.cy; view.s = t.s; apply(); return; }
     var from = { cx: view.cx, cy: view.cy, s: view.s };
     var start = performance.now();
-    var dur = 520;
+    var dur = 700;
+    svg.classList.add("moving");
     function step(now) {
       var k = Math.min(1, (now - start) / dur);
-      var e = 1 - Math.pow(1 - k, 3);
+      var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       view.s = from.s * Math.pow(t.s / from.s, e);
       view.cx = from.cx + (t.cx - from.cx) * e;
       view.cy = from.cy + (t.cy - from.cy) * e;
       apply();
-      animId = k < 1 ? requestAnimationFrame(step) : 0;
+      if (k < 1) animId = requestAnimationFrame(step);
+      else { animId = 0; svg.classList.remove("moving"); }
     }
     animId = requestAnimationFrame(step);
   }
- 
-  /* ---------- Drag, pinch and wheel ---------- */
-  var pointers = {};
-  var tap = null;
- 
-  function localPoint(e) {
-    var r = mapEl.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  var movingTimer = 0;
+  function markMoving() {
+    if (!svg) return;
+    svg.classList.add("moving");
+    clearTimeout(movingTimer);
+    movingTimer = setTimeout(function () { svg.classList.remove("moving"); }, 160);
   }
  
-  svg.addEventListener("pointerdown", function (e) {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    svg.setPointerCapture(e.pointerId);
-    pointers[e.pointerId] = localPoint(e);
-    stopAnim();
-    var count = Object.keys(pointers).length;
-    if (count === 1) {
-      var pathEl = e.target.closest ? e.target.closest("path") : null;
-      tap = { code: pathEl ? pathEl.getAttribute("data-code") : null, x: e.clientX, y: e.clientY, moved: false };
-    } else if (tap) {
-      tap.moved = true;
+  // The biggest piece of a country (so the United States zooms to the mainland, not Hawaii and Alaska together).
+  function mainPart(f) {
+    var g = f.geometry;
+    if (g && g.type === "MultiPolygon") {
+      var best = null, bestArea = -1;
+      g.coordinates.forEach(function (poly) {
+        var a = d3.geoArea({ type: "Polygon", coordinates: poly });
+        if (a > bestArea) { bestArea = a; best = poly; }
+      });
+      return { type: "Feature", properties: f.properties, geometry: { type: "Polygon", coordinates: best } };
     }
-  });
+    return f;
+  }
+  function geomInfo(code) {
+    if (infoCache[code]) return infoCache[code];
+    var f = featByCode[code];
+    if (!f || !f.geometry) return null;
+    var part = mainPart(f);
+    var c = projection(d3.geoCentroid(part));
+    var b = pathGen.bounds(part);
+    if (!c || !isFinite(c[0]) || !isFinite(b[0][0])) return null;
+    infoCache[code] = { cx: c[0], cy: c[1], b: b };
+    return infoCache[code];
+  }
  
-  svg.addEventListener("pointermove", function (e) {
-    var prev = pointers[e.pointerId];
-    if (!prev) return;
-    var cur = localPoint(e);
-    var ids = Object.keys(pointers);
-    if (ids.length === 1) {
-      if (tap && !tap.moved && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap.moved = true;
-      if (tap && tap.moved) {
-        homeMode = false;
-        view.cx -= (cur.x - prev.x) / view.s;
-        view.cy -= (cur.y - prev.y) / view.s;
-        clampCenter();
-        apply();
-      }
-    } else if (ids.length === 2) {
-      homeMode = false;
-      var otherId = ids[0] === String(e.pointerId) ? ids[1] : ids[0];
-      var o = pointers[otherId];
-      var d0 = Math.hypot(prev.x - o.x, prev.y - o.y);
-      var d1 = Math.hypot(cur.x - o.x, cur.y - o.y);
-      var shiftX = (cur.x + o.x) / 2 - (prev.x + o.x) / 2;
-      var shiftY = (cur.y + o.y) / 2 - (prev.y + o.y) / 2;
-      view.cx -= shiftX / view.s;
-      view.cy -= shiftY / view.s;
-      if (d0 > 0) zoomAt(d1 / d0, (cur.x + o.x) / 2, (cur.y + o.y) / 2);
-      else { clampCenter(); apply(); }
+  function drawMap(topo) {
+    var fc = topojson.feature(topo, topo.objects.countries);
+    var features = (fc.features || []).filter(function (f) { return String(f.id) !== "010"; }); // leave out Antarctica
+ 
+    projection = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: "Sphere" });
+    pathGen = d3.geoPath(projection);
+    if (pathGen.digits) pathGen.digits(2);
+ 
+    svg = svgEl("svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "World map. Tap a country to read its headlines.");
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+ 
+    var defs = svgEl("defs");
+    var grad = svgEl("radialGradient");
+    grad.setAttribute("id", "og"); grad.setAttribute("cx", "50%"); grad.setAttribute("cy", "38%"); grad.setAttribute("r", "75%");
+    [["0", "var(--ocean-a)"], ["1", "var(--ocean-b)"]].forEach(function (s) {
+      var st = svgEl("stop"); st.setAttribute("offset", s[0]); st.setAttribute("style", "stop-color:" + s[1]); grad.appendChild(st);
+    });
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+ 
+    var sphere = svgEl("path", "sphere"); sphere.setAttribute("d", pathGen({ type: "Sphere" })); svg.appendChild(sphere);
+    var grat = svgEl("path", "grat"); grat.setAttribute("d", pathGen(d3.geoGraticule10())); svg.appendChild(grat);
+ 
+    landG = svgEl("g", "land");
+    features.forEach(function (f, idx) {
+      var rawId = f.id == null ? "" : String(f.id);
+      var id = rawId ? rawId.padStart(3, "0") : "";
+      var code = NUM[id] || ("#" + (id || (f.properties && f.properties.name) || idx));
+      var d = pathGen(f);
+      if (!d) return;
+      featByCode[code] = f;
+      var p = svgEl("path");
+      p.setAttribute("d", d);
+      p.setAttribute("data-code", code);
+      landG.appendChild(p);
+      pathEls[code] = p;
+    });
+    svg.appendChild(landG);
+ 
+    markG = svgEl("g", "marks");
+    svg.appendChild(markG);
+ 
+    mapEl.insertBefore(svg, mapEl.firstChild);
+    atlasReady = true;
+    measure();
+    var h0 = homeView(); view.cx = h0.cx; view.cy = h0.cy; view.s = h0.s;
+    apply();
+    attachMapEvents();
+    $("loader").hidden = true;
+    refreshMap();
+  }
+ 
+  function loadAtlas(i) {
+    i = i || 0;
+    if (typeof d3 === "undefined" || typeof topojson === "undefined") {
+      showMapError("The map tools could not load. Check your connection and reload the page.");
+      return;
     }
-    pointers[e.pointerId] = cur;
-  });
- 
-  function endPointer(e) {
-    if (!pointers[e.pointerId]) return;
-    delete pointers[e.pointerId];
-    if (Object.keys(pointers).length === 0) {
-      if (tap && !tap.moved && e.type === "pointerup" && tap.code) selectCountry(tap.code);
-      tap = null;
+    if (i >= ATLAS_URLS.length) {
+      showMapError("The map shapes could not load. Check your connection and reload the page.");
+      return;
     }
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : 0;
+    fetch(ATLAS_URLS[i], ctl ? { signal: ctl.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(function (topo) { clearTimeout(timer); drawMap(topo); })
+      .catch(function () { clearTimeout(timer); loadAtlas(i + 1); });
   }
-  svg.addEventListener("pointerup", endPointer);
-  svg.addEventListener("pointercancel", endPointer);
- 
-  mapEl.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    stopAnim();
-    homeMode = false;
-    var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    var p = localPoint(e);
-    zoomAt(Math.exp(-dy * 0.0015), p.x, p.y);
-  }, { passive: false });
- 
-  document.getElementById("zoomIn").addEventListener("click", function () {
-    homeMode = false;
-    animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s * 1.8, sMin, sMax) });
-  });
-  document.getElementById("zoomOut").addEventListener("click", function () {
-    homeMode = false;
-    animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s / 1.8, sMin, sMax) });
-  });
-  document.getElementById("zoomHome").addEventListener("click", function () {
-    selectCountry(null);
-  });
- 
-  /* ---------- Story panel ---------- */
-  var titleEl = document.getElementById("panelTitle");
-  var subEl = document.getElementById("panelSub");
-  var bodyEl = document.getElementById("panelBody");
-  var backBtn = document.getElementById("backBtn");
-  var pillEl = document.getElementById("modePill");
-  var noteEl = document.getElementById("noteText");
- 
-  function make(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
+  function showMapError(msg) {
+    var l = $("loader");
+    l.classList.add("err");
+    $("loaderText").textContent = msg;
   }
  
-  function makeTitle(text) {
-    var t = make("span", "title", text);
-    t.setAttribute("dir", "auto");
-    return t;
+  /* ---------- Colours, markers, progress ---------- */
+  function refreshMap() {
+    if (!atlasReady) return;
+    Object.keys(pathEls).forEach(function (code) {
+      var p = pathEls[code];
+      p.classList.remove("c-hot", "c-warm", "c-cool");
+      var m = newestMins(code);
+      if (m != null) p.classList.add("c-" + fresh(m));
+      p.classList.toggle("done", Boolean(save.explored[code] && news[code]));
+    });
+    buildMarkers();
+  }
+  function buildMarkers() {
+    while (markG.firstChild) markG.removeChild(markG.firstChild);
+    markerEls = {};
+    Object.keys(news).forEach(function (code) {
+      var info = geomInfo(code);
+      if (!info) return;
+      var g = svgEl("g", "mk");
+      g.setAttribute("data-code", code);
+      var hit = svgEl("circle", "hit"); hit.setAttribute("r", "10");
+      var pulse = svgEl("circle", "pulse"); pulse.setAttribute("r", "7");
+      var dot = svgEl("circle", "dot"); dot.setAttribute("r", "5");
+      g.appendChild(hit); g.appendChild(pulse); g.appendChild(dot);
+      markG.appendChild(g);
+      markerEls[code] = { g: g, x: info.cx, y: info.cy };
+    });
+    styleMarkers();
+    placeMarkers();
+  }
+  function styleMarkers() {
+    Object.keys(markerEls).forEach(function (code) {
+      var g = markerEls[code].g;
+      var m = newestMins(code);
+      g.setAttribute("class", "mk " + fresh(m == null ? 9999 : m) + (unreadCount(code) === 0 ? " allread" : "") + (selected === code ? " sel" : ""));
+    });
+  }
+  function renderProgress() {
+    var total = totalCountries(), done = exploredCount();
+    var chip = $("streakChip");
+    // The progress ring lives in the world panel; the streak sits in the top bar.
+    chip.hidden = !(save.streak >= 1);
+    $("streakText").textContent = String(save.streak);
+    chip.title = "Days in a row you opened the atlas. Best: " + save.best;
+    var bar = document.querySelector(".quest .bar i");
+    if (bar) bar.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
   }
  
+  /* ---------- Status, ticker ---------- */
   function renderStatus() {
-    pillEl.textContent = live ? "Live" : loading ? "Loading" : "Sample data";
-    pillEl.className = live ? "pill live" : "pill";
-    while (noteEl.firstChild) noteEl.removeChild(noteEl.firstChild);
-    if (live) {
-      noteEl.textContent = credit || "Tap a story to read it on the outlet's own site.";
-    } else if (loading) {
-      noteEl.textContent = "Loading the latest stories.";
+    var chip = $("statusChip");
+    chip.classList.toggle("live", mode === "live");
+    $("statusText").textContent = mode === "live" ? "Live" : mode === "sample" ? "Sample data" : "Connecting";
+    var upd = "";
+    if (mode === "live" && updatedAt) {
+      var m = Math.max(1, Math.round((Date.now() - Date.parse(updatedAt)) / 60000));
+      upd = "updated " + ago(m);
+    }
+    $("updatedText").textContent = upd;
+    var note = $("noteText");
+    if (mode === "live") note.textContent = creditText || "Tap a story to read it on the outlet's own site.";
+    else if (mode === "sample") note.textContent = "Live news is not available right now. These are sample headlines that show the layout.";
+    else note.textContent = "Loading the latest stories.";
+  }
+  function allStories() {
+    var out = [];
+    Object.keys(news).forEach(function (code) {
+      news[code].forEach(function (s) { out.push({ code: code, story: s }); });
+    });
+    out.sort(function (a, b) { return b.story.t - a.story.t; });
+    return out;
+  }
+  function renderTicker() {
+    var box = $("ticker"), track = $("tkTrack");
+    while (track.firstChild) track.removeChild(track.firstChild);
+    var items = allStories().slice(0, 14);
+    if (!items.length) { box.hidden = true; return; }
+    box.hidden = false;
+    for (var pass = 0; pass < 2; pass++) {
+      var half = make("div"); half.style.display = "flex";
+      if (pass === 1) half.setAttribute("aria-hidden", "true");
+      items.forEach(function (it) {
+        var b = make("button", "tk");
+        b.type = "button";
+        if (pass === 1) b.tabIndex = -1;
+        b.appendChild(make("i", "pip " + fresh(mins(it.story))));
+        b.appendChild(make("b", null, nameOf(it.code)));
+        var t = make("span", "t", it.story.title); t.setAttribute("dir", "auto");
+        b.appendChild(t);
+        b.addEventListener("click", function () { selectCountry(it.code); });
+        half.appendChild(b);
+      });
+      track.appendChild(half);
+    }
+    track.style.setProperty("--dur", Math.max(60, items.length * 7) + "s");
+  }
+ 
+  /* ---------- Panel ---------- */
+  var titleEl = $("panelTitle"), subEl = $("panelSub"), bodyEl = $("panelBody"), chipsEl = $("panelChips"), backBtn = $("backBtn");
+ 
+  function storyCard(item, asLink, index) {
+    var s = item.story;
+    var m = mins(s);
+    var el = asLink ? make("a", "card") : make("button", "card");
+    el.classList.add(fresh(m));
+    if (save.read[s.url]) el.classList.add("read");
+    el.style.setProperty("--i", String(Math.min(index, 12)));
+    if (asLink) {
+      el.href = s.url; el.target = "_blank"; el.rel = "noopener noreferrer";
+      el.addEventListener("click", function () { markRead(s.url, item.code, el); });
     } else {
-      noteEl.textContent = "Live news is not available yet. These are sample headlines to show the layout.";
+      el.type = "button";
+      el.addEventListener("click", function () { selectCountry(item.code); });
     }
+    var av = make("span", "av", initials(s.source || nameOf(item.code)));
+    av.style.setProperty("--h", String(hue(s.source || item.code)));
+    var body = make("span", "cbody");
+    var meta = make("span", "meta");
+    if (asLink) meta.appendChild(make("span", "src", s.source || "News"));
+    else { meta.appendChild(make("span", "code", item.code.charAt(0) === "#" ? "--" : item.code)); meta.appendChild(make("span", "src", nameOf(item.code))); }
+    meta.appendChild(make("span", null, ago(m)));
+    if (m <= 30) meta.appendChild(make("span", "badge-new", "New"));
+    var title = make("span", "title", s.title); title.setAttribute("dir", "auto");
+    body.appendChild(meta); body.appendChild(title);
+    el.appendChild(av); el.appendChild(body); el.appendChild(make("i", "unread-dot"));
+    return el;
   }
  
-  function metaRow(code, s, showCountry) {
-    var row = make("span", "meta");
-    if (showCountry) {
-      row.appendChild(make("span", "code", code));
-      row.appendChild(make("span", "cname", data.paths[code].name));
-    } else if (s.source) {
-      row.appendChild(make("span", "src", s.source));
-    }
-    row.appendChild(make("span", "when", ago(s.minutesAgo)));
-    if (s.minutesAgo <= 30) row.appendChild(make("span", "new", "New"));
-    return row;
-  }
- 
-  function renderPanel(keepScroll) {
+  function renderWorld(keepScroll) {
     var top = bodyEl.scrollTop;
     while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
-    bodyEl.scrollTop = 0;
+    chipsEl.textContent = "";
+    backBtn.hidden = true;
+    titleEl.textContent = "Hot right now";
+    var total = totalCountries();
+    if (mode === "loading" && !total) { subEl.textContent = "Loading the latest stories"; return; }
+    subEl.textContent = total + " countries with stories. Tap the map or a story.";
  
-    if (!selected) {
-      var codes = Object.keys(news);
-      titleEl.textContent = "Latest worldwide";
-      backBtn.hidden = true;
-      if (loading && codes.length === 0) {
-        subEl.textContent = "Loading latest stories";
-        return;
-      }
-      subEl.textContent = codes.length + " countries with stories. Tap one to zoom in.";
-      var all = [];
-      codes.forEach(function (c) {
-        news[c].forEach(function (s) { all.push({ code: c, story: s }); });
-      });
-      all.sort(function (a, b) { return a.story.minutesAgo - b.story.minutesAgo; });
-      all.slice(0, 12).forEach(function (item) {
-        var b = make("button", "story");
-        b.type = "button";
-        b.appendChild(metaRow(item.code, item.story, true));
-        b.appendChild(makeTitle(item.story.title));
-        b.addEventListener("click", function () { selectCountry(item.code); });
-        bodyEl.appendChild(b);
-      });
-      if (keepScroll) bodyEl.scrollTop = top;
-      return;
-    }
+    var done = exploredCount();
+    var q = make("div", "quest");
+    var row = make("div", "quest-row");
+    var txt = make("div");
+    txt.appendChild(make("b", null, done >= total && total ? "Every country explored" : "Explored " + done + " of " + total));
+    txt.appendChild(make("small", null, done >= total && total ? "New stories keep arriving. Check back soon." : "Open a country to add it to your atlas."));
+    row.appendChild(txt);
+    var btn = make("button", "btn");
+    btn.type = "button";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>';
+    btn.appendChild(document.createTextNode("Surprise me"));
+    btn.addEventListener("click", surprise);
+    row.appendChild(btn);
+    q.appendChild(row);
+    var bar = make("div", "bar"); var fill = make("i"); fill.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+    bar.appendChild(fill); q.appendChild(bar);
+    if (total) bodyEl.appendChild(q);
  
-    var name = data.paths[selected] ? data.paths[selected].name : selected;
-    titleEl.textContent = name;
+    allStories().slice(0, 14).forEach(function (it, i) { bodyEl.appendChild(storyCard(it, false, i + 1)); });
+    if (keepScroll) bodyEl.scrollTop = top;
+    renderProgress();
+  }
+ 
+  function renderCountry(code, keepScroll) {
+    var top = bodyEl.scrollTop;
+    while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
+    chipsEl.textContent = "";
     backBtn.hidden = false;
-    var list = news[selected];
-    if (!list) {
+    var name = nameOf(code);
+    titleEl.textContent = name;
+    var list = news[code];
+    if (!list || !list.length) {
       subEl.textContent = "No stories yet";
-      bodyEl.appendChild(make("p", "empty", "There are no stories for " + name + " right now. Countries shaded blue have stories."));
+      bodyEl.appendChild(make("p", "empty", "There is no news feed for " + name + " yet. Countries with a colored fill have stories."));
       return;
     }
-    subEl.textContent = list.length + " stories. Newest " + ago(list[0].minutesAgo) + ".";
-    list.forEach(function (s) {
-      var a = make("a", "story");
-      a.href = s.url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.appendChild(metaRow(selected, s, false));
-      a.appendChild(makeTitle(s.title));
-      bodyEl.appendChild(a);
-    });
+    subEl.textContent = list.length + " stories. Newest " + ago(mins(list[0])) + ".";
+    var un = unreadCount(code);
+    if (un) chipsEl.appendChild(make("span", "tagchip hot", un + " unread"));
+    else chipsEl.appendChild(make("span", "tagchip", "All read"));
+    if (save.explored[code]) chipsEl.appendChild(make("span", "tagchip gold", "Explored"));
+    list.forEach(function (s, i) { bodyEl.appendChild(storyCard({ code: code, story: s }, true, i)); });
     if (keepScroll) bodyEl.scrollTop = top;
   }
  
-  function selectCountry(code) {
+  function renderPanel(keepScroll) {
+    if (selected) renderCountry(selected, keepScroll); else renderWorld(keepScroll);
+  }
+ 
+  /* ---------- Rewards ---------- */
+  var MILESTONES = [1, 5, 10, 20, 30, 40];
+  function checkMilestones() {
+    var done = exploredCount(), total = totalCountries();
+    var msg = "";
+    if (total >= 5 && done === total && !save.ms.all) { save.ms.all = 1; msg = "Every country explored. You have seen the whole atlas."; }
+    else {
+      MILESTONES.forEach(function (n) {
+        if (done >= n && !save.ms["m" + n]) {
+          save.ms["m" + n] = 1;
+          msg = n === 1 ? "First stop. Your atlas has begun." : n + " countries explored.";
+        }
+      });
+    }
+    if (msg) { toast(msg); burst(); }
+  }
+  function markExplored(code) {
+    if (!news[code] || save.explored[code]) return;
+    save.explored[code] = Date.now();
+    persist();
+    var p = pathEls[code]; if (p) p.classList.add("done");
+    checkMilestones();
+    renderProgress();
+  }
+  function markRead(url, code, el) {
+    if (!save.read[url]) {
+      save.read[url] = Date.now();
+      persist();
+      if (el) el.classList.add("read");
+      styleMarkers();
+      var un = unreadCount(code);
+      if (selected === code) {
+        chipsEl.textContent = "";
+        chipsEl.appendChild(un ? make("span", "tagchip hot", un + " unread") : make("span", "tagchip", "All read"));
+        if (save.explored[code]) chipsEl.appendChild(make("span", "tagchip gold", "Explored"));
+        if (!un) toast("All caught up in " + nameOf(code));
+      }
+    }
+  }
+  function surprise() {
+    var codes = Object.keys(news).filter(function (c) { return markerEls[c] || geomInfo(c); });
+    if (!codes.length) return;
+    var pool = codes.filter(function (c) { return !save.explored[c]; });
+    if (!pool.length) pool = codes.filter(function (c) { return unreadCount(c) > 0; });
+    if (!pool.length) pool = codes;
+    if (pool.length > 1 && selected) pool = pool.filter(function (c) { return c !== selected; });
+    selectCountry(pool[Math.floor(Math.random() * pool.length)]);
+  }
+ 
+  /* ---------- Selecting a country ---------- */
+  function selectCountry(code, fromHash) {
+    setHover(null);
     if (selected && pathEls[selected]) pathEls[selected].classList.remove("sel");
     selected = code && pathEls[code] ? code : null;
     if (selected) {
       homeMode = false;
       var p = pathEls[selected];
       p.classList.add("sel");
-      g.appendChild(p);
-      var b = p.getBBox();
-      var s = clamp(Math.min(size.w * 0.6 / b.width, size.h * 0.55 / b.height), sMin, sMin * 10);
-      animateTo({ cx: b.x + b.width / 2, cy: b.y + b.height / 2, s: s });
+      landG.appendChild(p);
+      var info = geomInfo(selected);
+      if (info) {
+        var bw = Math.max(0.5, info.b[1][0] - info.b[0][0]), bh = Math.max(0.5, info.b[1][1] - info.b[0][1]);
+        var s = clamp(Math.min(size.w * 0.6 / bw, size.h * 0.55 / bh), sMin * 1.3, sMin * 22);
+        animateTo({ cx: (info.b[0][0] + info.b[1][0]) / 2, cy: (info.b[0][1] + info.b[1][1]) / 2, s: s });
+      }
+      markExplored(selected);
     } else {
       homeMode = true;
-      animateTo(homeView());
+      if (svg) animateTo(homeView());
     }
+    styleMarkers();
     renderPanel(false);
+    if (!fromHash) {
+      try { history.replaceState(null, "", selected && /^[A-Z]{2}$/.test(selected) ? "#" + selected : location.pathname + location.search); } catch (e) { /* ignore */ }
+    }
   }
- 
+  function onHash() {
+    var h = (location.hash || "").replace("#", "").toUpperCase();
+    if (h && pathEls[h]) selectCountry(h, true);
+    else if (!h && selected) selectCountry(null, true);
+  }
   backBtn.addEventListener("click", function () { selectCountry(null); });
+  window.addEventListener("hashchange", onHash);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && selected) selectCountry(null);
+    else if ((e.key === "s" || e.key === "S") && !e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea|select/i.test((e.target && e.target.tagName) || "")) surprise();
+  });
  
-  /* ---------- Load the news ---------- */
-  function toMinutes(iso) {
-    var t = Date.parse(iso);
-    if (isNaN(t)) return 9999;
-    return Math.max(1, Math.round((Date.now() - t) / 60000));
+  /* ---------- Pan, pinch, wheel, hover ---------- */
+  var pointers = {}, tap = null;
+  function localPoint(e) {
+    var r = mapEl.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function codeAt(target) {
+    var el = target && target.closest ? target.closest("[data-code]") : null;
+    return el ? el.getAttribute("data-code") : null;
+  }
+  var tip = $("tip"), hovered = null;
+  function setHover(code, e) {
+    if (hovered !== code) {
+      if (hovered && pathEls[hovered]) pathEls[hovered].classList.remove("hov");
+      hovered = code;
+      if (code && pathEls[code]) pathEls[code].classList.add("hov");
+    }
+    if (!code) { tip.classList.remove("show"); return; }
+    var m = newestMins(code);
+    $("tipName").textContent = nameOf(code);
+    $("tipSub").textContent = m == null ? "No feed yet" : news[code].length + " stories, newest " + ago(m);
+    var p = localPoint(e);
+    tip.style.left = clamp(p.x + 14, 8, size.w - 250) + "px";
+    tip.style.top = clamp(p.y + 16, 8, size.h - 60) + "px";
+    tip.classList.add("show");
   }
  
-  function convert(countries) {
-    var out = {};
-    Object.keys(countries || {}).forEach(function (code) {
-      if (!data.paths[code] || !Array.isArray(countries[code])) return;
-      var list = countries[code]
-        .filter(function (a) {
-          return a && a.title && typeof a.url === "string" &&
-            (a.url.indexOf("https://") === 0 || a.url.indexOf("http://") === 0);
-        })
-        .map(function (a) {
-          return {
-            title: String(a.title),
-            source: String(a.source || ""),
-            url: a.url,
-            minutesAgo: toMinutes(a.publishedAt)
-          };
-        });
-      list.sort(function (x, y) { return x.minutesAgo - y.minutesAgo; });
-      if (list.length) out[code] = list;
+  function attachMapEvents() {
+    svg.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      try { svg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      pointers[e.pointerId] = localPoint(e);
+      stopAnim();
+      if (Object.keys(pointers).length === 1) {
+        tap = { code: codeAt(e.target), x: e.clientX, y: e.clientY, moved: false };
+      } else if (tap) tap.moved = true;
     });
-    return out;
+    svg.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "mouse" && !pointers[e.pointerId]) { setHover(codeAt(e.target), e); return; }
+      var prev = pointers[e.pointerId];
+      if (!prev) return;
+      var cur = localPoint(e);
+      var ids = Object.keys(pointers);
+      if (ids.length === 1) {
+        if (tap && !tap.moved && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap.moved = true;
+        if (tap && tap.moved) {
+          homeMode = false; markMoving(); setHover(null);
+          view.cx -= (cur.x - prev.x) / view.s;
+          view.cy -= (cur.y - prev.y) / view.s;
+          clampCenter(); apply();
+        }
+      } else if (ids.length === 2) {
+        homeMode = false; markMoving();
+        var otherId = ids[0] === String(e.pointerId) ? ids[1] : ids[0];
+        var o = pointers[otherId];
+        var d0 = Math.hypot(prev.x - o.x, prev.y - o.y);
+        var d1 = Math.hypot(cur.x - o.x, cur.y - o.y);
+        view.cx -= ((cur.x + o.x) / 2 - (prev.x + o.x) / 2) / view.s;
+        view.cy -= ((cur.y + o.y) / 2 - (prev.y + o.y) / 2) / view.s;
+        if (d0 > 0) zoomAt(d1 / d0, (cur.x + o.x) / 2, (cur.y + o.y) / 2);
+        else { clampCenter(); apply(); }
+      }
+      pointers[e.pointerId] = cur;
+    });
+    function endPointer(e) {
+      if (!pointers[e.pointerId]) return;
+      delete pointers[e.pointerId];
+      if (Object.keys(pointers).length === 0) {
+        if (tap && !tap.moved && e.type === "pointerup" && tap.code) selectCountry(tap.code);
+        tap = null;
+      }
+    }
+    svg.addEventListener("pointerup", endPointer);
+    svg.addEventListener("pointercancel", endPointer);
+    svg.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") setHover(null); });
+    svg.addEventListener("dblclick", function (e) {
+      var p = localPoint(e);
+      var mx = view.cx + (p.x - size.w / 2) / view.s, my = view.cy + (p.y - size.h / 2) / view.s;
+      var ns = clamp(view.s * 2, sMin, sMax);
+      homeMode = false;
+      animateTo({ cx: mx - (p.x - size.w / 2) / ns, cy: my - (p.y - size.h / 2) / ns, s: ns });
+    });
+    mapEl.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      stopAnim(); homeMode = false; markMoving();
+      var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      var p = localPoint(e);
+      zoomAt(Math.exp(-dy * 0.0015), p.x, p.y);
+    }, { passive: false });
   }
- 
-  function setNews(newData, isLive, keepScroll) {
-    news = newData;
-    live = isLive;
-    loading = false;
-    colourMap();
-    renderStatus();
-    renderPanel(keepScroll);
-  }
- 
-  function loadNews() {
-    return fetch("headlines.json?t=" + Date.now())
-      .then(function (res) {
-        if (!res.ok) throw new Error("status " + res.status);
-        return res.json();
-      })
-      .then(function (json) {
-        var converted = convert(json.countries);
-        if (Object.keys(converted).length === 0) throw new Error("no stories yet");
-        if (live && json.updatedAt === lastUpdatedAt) return;
-        lastUpdatedAt = json.updatedAt;
-        credit = typeof json.credit === "string" ? json.credit : "";
-        setNews(converted, true, live);
-      })
-      .catch(function () {
-        if (!live) setNews(makeSample(), false, false);
-      });
-  }
- 
-  /* ---------- Start ---------- */
-  measure();
-  var h0 = homeView();
-  view.cx = h0.cx; view.cy = h0.cy; view.s = h0.s;
-  apply();
-  renderStatus();
-  renderPanel(false);
-  loadNews();
-  setInterval(loadNews, 5 * 60 * 1000);
+  $("zoomIn").addEventListener("click", function () { if (!svg) return; homeMode = false; animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s * 1.8, sMin, sMax) }); });
+  $("zoomOut").addEventListener("click", function () { if (!svg) return; homeMode = false; animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s / 1.8, sMin, sMax) }); });
+  $("zoomHome").addEventListener("click", function () { selectCountry(null); });
  
   if (window.ResizeObserver) {
     new ResizeObserver(function () {
       measure();
-      if (homeMode && !selected) {
-        var h = homeView();
-        view.cx = h.cx; view.cy = h.cy; view.s = h.s;
-      } else {
-        view.s = clamp(view.s, sMin, sMax);
-        clampCenter();
-      }
+      if (!svg) return;
+      if (homeMode && !selected) { var h = homeView(); view.cx = h.cx; view.cy = h.cy; view.s = h.s; }
+      else { view.s = clamp(view.s, sMin, sMax); clampCenter(); }
       apply();
     }).observe(mapEl);
   }
+ 
+  /* ---------- News ---------- */
+  var SAMPLE_TOPICS = ["Parliament debates new budget plan", "Storm warning issued for coastal regions", "Central bank holds interest rates steady", "National team names squad for next fixture", "Rail strike enters second day", "Health ministry opens vaccination drive", "Court hears appeal in landmark case", "Harvest forecast lifts farm exports", "Talks resume on regional energy deal", "City opens new metro line to the airport"];
+  function makeSample() {
+    var out = {};
+    Object.keys(NUM).forEach(function (id) {
+      var code = NUM[id];
+      var h = hue(code) * 7 + code.charCodeAt(0);
+      var count = 2 + (h % 4);
+      var newest = 2 + (h % 330);
+      out[code] = [];
+      for (var i = 0; i < count; i++) {
+        out[code].push({
+          title: SAMPLE_TOPICS[(h + i * 3) % SAMPLE_TOPICS.length],
+          source: ["Sample Wire", "Sample Daily", "Sample Press", "Sample Times"][(h + i) % 4],
+          url: "https://example.com/",
+          t: Date.now() - (newest + i * (25 + ((h >> 2) + i * 7) % 90)) * 60000
+        });
+      }
+    });
+    return out;
+  }
+  function convert(countries) {
+    var out = {};
+    Object.keys(countries || {}).forEach(function (code) {
+      if (!Array.isArray(countries[code])) return;
+      var list = countries[code].filter(function (a) {
+        return a && a.title && typeof a.url === "string" && /^https?:\/\//i.test(a.url);
+      }).map(function (a) {
+        var t = Date.parse(a.publishedAt);
+        return { title: String(a.title), source: String(a.source || ""), url: a.url, t: isNaN(t) ? Date.now() : t };
+      });
+      list.sort(function (x, y) { return y.t - x.t; });
+      if (list.length) out[code] = list;
+    });
+    return out;
+  }
+  function applyNews(data, newMode) {
+    news = data;
+    mode = newMode;
+    renderStatus();
+    renderTicker();
+    if (atlasReady) refreshMap();
+    renderPanel(true);
+    renderProgress();
+  }
+  var greeted = false;
+  function loadNews() {
+    return fetch("headlines.json?t=" + Date.now())
+      .then(function (res) { if (!res.ok) throw new Error("status " + res.status); return res.json(); })
+      .then(function (json) {
+        var data = convert(json.countries);
+        if (!Object.keys(data).length) throw new Error("no stories yet");
+        if (mode === "live" && json.updatedAt === updatedAt) { renderStatus(); return; }
+        updatedAt = json.updatedAt;
+        creditText = typeof json.credit === "string" ? json.credit : "";
+        applyNews(data, "live");
+        if (!greeted) {
+          greeted = true;
+          if (streakNews) setTimeout(function () { toast(streakNews + ". Welcome back."); }, 900);
+          if (location.hash) onHash();
+        }
+      })
+      .catch(function () { if (mode !== "live") applyNews(makeSample(), "sample"); });
+  }
+ 
+  /* ---------- Start ---------- */
+  measure();
+  renderStatus();
+  renderWorld(false);
+  renderProgress();
+  loadAtlas(0);
+  loadNews();
+  setInterval(loadNews, 5 * 60 * 1000);
+  setInterval(function () {
+    renderStatus();
+    if (atlasReady && mode !== "loading") { Object.keys(pathEls).forEach(function (c) { var p = pathEls[c], m = newestMins(c); p.classList.remove("c-hot", "c-warm", "c-cool"); if (m != null) p.classList.add("c-" + fresh(m)); }); styleMarkers(); }
+  }, 60 * 1000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadNews(); });
+  // If the map loads after the news, apply a hash link like #NL once both are ready.
+  var hashWait = setInterval(function () {
+    if (atlasReady && mode !== "loading") { clearInterval(hashWait); if (location.hash) onHash(); }
+  }, 400);
 })();
 </script>
 </body>
