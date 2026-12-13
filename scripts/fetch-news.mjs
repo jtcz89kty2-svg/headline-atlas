@@ -26,9 +26,10 @@ export const COUNTRIES = {
 const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 const GAP_MS = 6000;                 // pause between countries (GDELT asks for 5 seconds)
 const RETRY_WAIT_MS = 12000;         // wait before trying again after "slow down" (429)
+const NET_WAIT_MS = 20000;           // wait before trying again after a dropped connection
 const MAX_TRIES = 4;                 // first try plus three retries
 const FETCH_TIMEOUT_MS = 60000;      // give up on one answer after this long
-const RUN_LIMIT_MS = 30 * 60 * 1000; // stop the whole run after 30 minutes
+const RUN_LIMIT_MS = 35 * 60 * 1000; // stop the whole run after 35 minutes
 const MAX_REFUSED_IN_A_ROW = 5;      // stop early if GDELT keeps refusing
 const PER_COUNTRY = 6;               // stories kept per country
 const MAX_AGE_HOURS = 48;            // older stories are dropped
@@ -43,7 +44,13 @@ async function fetchText(url, timeoutMs) {
     const text = await res.text();
     return { status: res.status, ok: res.ok, text };
   } catch (e) {
-    const err = new Error(e && e.name === "AbortError" ? "GDELT took too long to answer" : "Could not reach the server");
+    const cause = e && e.cause ? String(e.cause.code || e.cause.message || e.cause) : "";
+    const err = new Error(
+      e && e.name === "AbortError"
+        ? "GDELT took too long to answer"
+        : "Could not reach the server" + (cause ? " (" + cause + ")" : "")
+    );
+    err.network = true;
     throw err;
   } finally {
     clearTimeout(timer);
@@ -113,8 +120,8 @@ async function queryWithRetry(value) {
     try {
       return await queryGdelt(value);
     } catch (err) {
-      if (!err.rateLimited || attempt >= MAX_TRIES) throw err;
-      await sleep(RETRY_WAIT_MS);
+      if (!(err.rateLimited || err.network) || attempt >= MAX_TRIES) throw err;
+      await sleep(err.network ? NET_WAIT_MS : RETRY_WAIT_MS);
     }
   }
 }
@@ -130,7 +137,7 @@ async function fetchCountry(code, hadData) {
       problem = "no stories for " + variants[v];
     } catch (err) {
       problem = String(err.message || err).slice(0, 200);
-      return { problem, rateLimited: Boolean(err.rateLimited) };
+      return { problem, rateLimited: Boolean(err.rateLimited || err.network) };
     }
     if (hadData) break; // it worked before, so do not try the other spelling
   }
@@ -163,10 +170,32 @@ function dropOld(countries) {
   return out;
 }
  
+// Asks GDELT two simple questions at the start and prints what happened, so the log
+// shows whether GDELT answers at all from this computer and how long it takes.
+async function probe() {
+  const tests = [
+    ["English, US", "sourcecountry:US sourcelang:english"],
+    ["Any language, NL", "sourcecountry:NL"],
+  ];
+  for (const [label, query] of tests) {
+    const params = new URLSearchParams({ query, mode: "artlist", maxrecords: "3", format: "json", sort: "datedesc", timespan: "12h" });
+    const t0 = Date.now();
+    try {
+      const r = await fetchText(GDELT_URL + "?" + params.toString(), FETCH_TIMEOUT_MS);
+      console.log("TEST " + label + ": status " + r.status + " after " + Math.round((Date.now() - t0) / 1000) + "s, answer starts: " + r.text.slice(0, 90).replace(/\s+/g, " "));
+    } catch (e) {
+      console.log("TEST " + label + ": " + e.message + " after " + Math.round((Date.now() - t0) / 1000) + "s");
+    }
+    await sleep(GAP_MS);
+  }
+}
+ 
 export async function main(options = {}) {
   const outDir = options.outDir || process.env.OUT_DIR || "site";
   const previousUrl = options.previousUrl !== undefined ? options.previousUrl : process.env.PREVIOUS_URL;
   const started = Date.now();
+ 
+  if (options.probe) await probe();
  
   const countries = dropOld(await loadPrevious(previousUrl));
   console.log("Stories carried over from the last run: " + Object.keys(countries).length + " countries");
@@ -211,7 +240,7 @@ export async function main(options = {}) {
 }
  
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { count } = await main();
+  const { count } = await main({ probe: true });
   if (count === 0) {
     console.error("No stories at all. Failing on purpose so you see a red mark in the Actions tab.");
     process.exit(1);
