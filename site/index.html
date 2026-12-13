@@ -55,7 +55,7 @@
       color-scheme: dark;
     }
   }
-
+ 
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
@@ -74,7 +74,7 @@
   ul { padding: 0; list-style: none; }
   button { font: inherit; color: inherit; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--fresh); outline-offset: 2px; }
-
+ 
   .app {
     height: 100%;
     display: grid;
@@ -86,7 +86,7 @@
     .app { grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr); }
     .top { grid-column: 1 / -1; }
   }
-
+ 
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
   h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
   .tag { margin-top: 2px; font: 400 11.5px/1.2 var(--font-mono); color: var(--muted); }
@@ -101,7 +101,7 @@
     padding: 5px 9px;
   }
   .pill.live { color: var(--fresh); border-color: currentColor; }
-
+ 
   .map {
     position: relative;
     min-width: 0;
@@ -134,7 +134,7 @@
     .map path:hover { stroke: var(--ink); stroke-width: 1px; }
   }
   .map-error { padding: 24px 16px; color: var(--muted); }
-
+ 
   .legend {
     position: absolute;
     left: 10px;
@@ -157,7 +157,7 @@
   .sw.recent { background: var(--recent); }
   .sw.older { background: var(--older); }
   .sw.none { background: var(--land); border: 1px solid var(--line); }
-
+ 
   .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
   .zoom button {
     width: 44px;
@@ -172,7 +172,7 @@
     cursor: pointer;
   }
   .zoom svg { width: 20px; height: 20px; }
-
+ 
   .panel {
     min-width: 0;
     min-height: 0;
@@ -212,7 +212,7 @@
     color: var(--muted);
   }
   .note a { color: inherit; text-decoration: underline; }
-
+ 
   .story {
     display: block;
     width: 100%;
@@ -243,7 +243,7 @@
 </style>
 </head>
 <body>
-
+ 
 <div class="app">
   <header class="top">
     <div>
@@ -252,7 +252,7 @@
     </div>
     <span class="pill" id="modePill">Loading</span>
   </header>
-
+ 
   <section class="map" id="map" aria-label="World map">
     <ul class="legend" aria-label="Map key">
       <li class="lead">Newest story</li>
@@ -269,7 +269,7 @@
       </button>
     </div>
   </section>
-
+ 
   <section class="panel" aria-live="polite">
     <div class="panel-head">
       <div class="panel-titles">
@@ -282,7 +282,7 @@
     <p class="note" id="noteText"></p>
   </section>
 </div>
-
+ 
 <script>
   // Collects the world map shapes from the map file below.
   window.jsVectorMap = {
@@ -294,7 +294,7 @@
 <script>
 (function () {
   "use strict";
-
+ 
   var mapEl = document.getElementById("map");
   var data = window.jsVectorMap && window.jsVectorMap.maps && window.jsVectorMap.maps.world;
   if (!data || !data.paths) {
@@ -304,7 +304,7 @@
     mapEl.insertBefore(err, mapEl.firstChild);
     return;
   }
-
+ 
   /* ---------- Sample news (shown only until live news arrives, or if it cannot load) ---------- */
   var CODES = ["US","CA","MX","BR","AR","CO","CL","PE","GB","IE","FR","DE","NL","BE","ES","PT","IT","CH","AT","PL","UA","SE","NO","FI","DK","GR","TR","RU","IL","SA","AE","IR","EG","MA","NG","ET","KE","ZA","IN","PK","CN","JP","KR","TH","VN","PH","ID","SG","AU","NZ"];
   var TOPICS = [
@@ -320,13 +320,13 @@
     "City opens new metro line to the airport"
   ];
   var SOURCES = ["Sample Wire", "Sample Daily", "Sample Press", "Sample Times"];
-
+ 
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-
+ 
   function makeSample() {
     var out = {};
     CODES.forEach(function (code) {
@@ -347,19 +347,20 @@
     });
     return out;
   }
-
+ 
   function ago(min) {
     if (min < 60) return min + " min ago";
     if (min < 1440) return Math.round(min / 60) + " h ago";
     return Math.round(min / 1440) + " d ago";
   }
-
+ 
   /* ---------- News state ---------- */
   var news = {};
   var live = false;
   var loading = true;
   var lastUpdatedAt = null;
-
+  var credit = "";
+ 
   /* ---------- Draw the map ---------- */
   var NS = "http://www.w3.org/2000/svg";
   var svg = document.createElementNS(NS, "svg");
@@ -367,7 +368,7 @@
   svg.setAttribute("aria-label", "World map. Tap a country to read its headlines.");
   var g = document.createElementNS(NS, "g");
   var pathEls = {};
-
+ 
   Object.keys(data.paths).forEach(function (code) {
     var p = document.createElementNS(NS, "path");
     p.setAttribute("d", data.paths[code].path);
@@ -380,7 +381,7 @@
   });
   svg.appendChild(g);
   mapEl.insertBefore(svg, mapEl.firstChild);
-
+ 
   function colourMap() {
     Object.keys(pathEls).forEach(function (code) {
       var p = pathEls[code];
@@ -392,7 +393,7 @@
       }
     });
   }
-
+ 
   var bb = g.getBBox();
   var size = { w: 1, h: 1 };
   var view = { cx: 0, cy: 0, s: 1 };
@@ -400,9 +401,9 @@
   var homeMode = true;
   var selected = null;
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
+ 
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
-
+ 
   function measure() {
     var r = mapEl.getBoundingClientRect();
     size.w = Math.max(1, r.width);
@@ -429,7 +430,7 @@
     clampCenter();
     apply();
   }
-
+ 
   var animId = 0;
   function stopAnim() { if (animId) { cancelAnimationFrame(animId); animId = 0; } }
   function animateTo(t) {
@@ -449,16 +450,16 @@
     }
     animId = requestAnimationFrame(step);
   }
-
+ 
   /* ---------- Drag, pinch and wheel ---------- */
   var pointers = {};
   var tap = null;
-
+ 
   function localPoint(e) {
     var r = mapEl.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
-
+ 
   svg.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     svg.setPointerCapture(e.pointerId);
@@ -472,7 +473,7 @@
       tap.moved = true;
     }
   });
-
+ 
   svg.addEventListener("pointermove", function (e) {
     var prev = pointers[e.pointerId];
     if (!prev) return;
@@ -502,7 +503,7 @@
     }
     pointers[e.pointerId] = cur;
   });
-
+ 
   function endPointer(e) {
     if (!pointers[e.pointerId]) return;
     delete pointers[e.pointerId];
@@ -513,7 +514,7 @@
   }
   svg.addEventListener("pointerup", endPointer);
   svg.addEventListener("pointercancel", endPointer);
-
+ 
   mapEl.addEventListener("wheel", function (e) {
     e.preventDefault();
     stopAnim();
@@ -522,7 +523,7 @@
     var p = localPoint(e);
     zoomAt(Math.exp(-dy * 0.0015), p.x, p.y);
   }, { passive: false });
-
+ 
   document.getElementById("zoomIn").addEventListener("click", function () {
     homeMode = false;
     animateTo({ cx: view.cx, cy: view.cy, s: clamp(view.s * 1.8, sMin, sMax) });
@@ -534,7 +535,7 @@
   document.getElementById("zoomHome").addEventListener("click", function () {
     selectCountry(null);
   });
-
+ 
   /* ---------- Story panel ---------- */
   var titleEl = document.getElementById("panelTitle");
   var subEl = document.getElementById("panelSub");
@@ -542,39 +543,33 @@
   var backBtn = document.getElementById("backBtn");
   var pillEl = document.getElementById("modePill");
   var noteEl = document.getElementById("noteText");
-
+ 
   function make(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
   }
-
+ 
   function makeTitle(text) {
     var t = make("span", "title", text);
     t.setAttribute("dir", "auto");
     return t;
   }
-
+ 
   function renderStatus() {
     pillEl.textContent = live ? "Live" : loading ? "Loading" : "Sample data";
     pillEl.className = live ? "pill live" : "pill";
     while (noteEl.firstChild) noteEl.removeChild(noteEl.firstChild);
     if (live) {
-      noteEl.appendChild(document.createTextNode("News data from the "));
-      var a = make("a", null, "GDELT Project");
-      a.href = "https://www.gdeltproject.org/";
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      noteEl.appendChild(a);
-      noteEl.appendChild(document.createTextNode(". Stories open on the outlet's own site."));
+      noteEl.textContent = credit || "Tap a story to read it on the outlet's own site.";
     } else if (loading) {
       noteEl.textContent = "Loading the latest stories.";
     } else {
       noteEl.textContent = "Live news is not available yet. These are sample headlines to show the layout.";
     }
   }
-
+ 
   function metaRow(code, s, showCountry) {
     var row = make("span", "meta");
     if (showCountry) {
@@ -587,12 +582,12 @@
     if (s.minutesAgo <= 30) row.appendChild(make("span", "new", "New"));
     return row;
   }
-
+ 
   function renderPanel(keepScroll) {
     var top = bodyEl.scrollTop;
     while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
     bodyEl.scrollTop = 0;
-
+ 
     if (!selected) {
       var codes = Object.keys(news);
       titleEl.textContent = "Latest worldwide";
@@ -618,7 +613,7 @@
       if (keepScroll) bodyEl.scrollTop = top;
       return;
     }
-
+ 
     var name = data.paths[selected] ? data.paths[selected].name : selected;
     titleEl.textContent = name;
     backBtn.hidden = false;
@@ -640,7 +635,7 @@
     });
     if (keepScroll) bodyEl.scrollTop = top;
   }
-
+ 
   function selectCountry(code) {
     if (selected && pathEls[selected]) pathEls[selected].classList.remove("sel");
     selected = code && pathEls[code] ? code : null;
@@ -658,16 +653,16 @@
     }
     renderPanel(false);
   }
-
+ 
   backBtn.addEventListener("click", function () { selectCountry(null); });
-
+ 
   /* ---------- Load the news ---------- */
   function toMinutes(iso) {
     var t = Date.parse(iso);
     if (isNaN(t)) return 9999;
     return Math.max(1, Math.round((Date.now() - t) / 60000));
   }
-
+ 
   function convert(countries) {
     var out = {};
     Object.keys(countries || {}).forEach(function (code) {
@@ -690,7 +685,7 @@
     });
     return out;
   }
-
+ 
   function setNews(newData, isLive, keepScroll) {
     news = newData;
     live = isLive;
@@ -699,7 +694,7 @@
     renderStatus();
     renderPanel(keepScroll);
   }
-
+ 
   function loadNews() {
     return fetch("headlines.json?t=" + Date.now())
       .then(function (res) {
@@ -711,13 +706,14 @@
         if (Object.keys(converted).length === 0) throw new Error("no stories yet");
         if (live && json.updatedAt === lastUpdatedAt) return;
         lastUpdatedAt = json.updatedAt;
+        credit = typeof json.credit === "string" ? json.credit : "";
         setNews(converted, true, live);
       })
       .catch(function () {
         if (!live) setNews(makeSample(), false, false);
       });
   }
-
+ 
   /* ---------- Start ---------- */
   measure();
   var h0 = homeView();
@@ -727,7 +723,7 @@
   renderPanel(false);
   loadNews();
   setInterval(loadNews, 5 * 60 * 1000);
-
+ 
   if (window.ResizeObserver) {
     new ResizeObserver(function () {
       measure();
@@ -745,3 +741,4 @@
 </script>
 </body>
 </html>
+ 
