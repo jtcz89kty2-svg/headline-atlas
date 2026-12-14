@@ -74,6 +74,8 @@
   .cat i { font: 500 11px/1 var(--font-mono); opacity: 0.8; font-style: normal; }
   .cat:hover { color: var(--ink); }
   .cat.on { background: var(--ink); color: #07101d; border-color: var(--ink); }
+  .cat.breaking:not(.on) { color: #fff; background: rgba(255, 59, 78, 0.28); border-color: rgba(255, 59, 78, 0.7); }
+  .cat.breaking.on { background: var(--red); border-color: var(--red); color: #fff; }
   .cat.crisis:not(.on) { color: #ff8892; border-color: rgba(255, 59, 78, 0.4); }
  
   .stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46fr) minmax(0, 54fr); gap: 10px; min-height: 0; }
@@ -306,6 +308,7 @@
   /* ---------- Categories ---------- */
   var CATS = [
     { id: "all", name: "All" },
+    { id: "breaking", name: "Breaking" },
     { id: "crisis", name: "Crisis" },
     { id: "politics", name: "Politics" },
     { id: "economy", name: "Economy" },
@@ -362,7 +365,7 @@
     });
   }
   function rescoreAll() { Object.keys(news).forEach(function (c) { rescore(news[c]); }); }
-  function pass(s) { return catFilter === "all" || s.cat === catFilter; }
+  function pass(s) { return catFilter === "all" || (catFilter === "breaking" ? s.tier === 0 : s.cat === catFilter); }
   function visible(code) { return (news[code] || []).filter(pass); }
   function bestTier(code) { var l = visible(code), t = 3; l.forEach(function (s) { if (s.tier < t) t = s.tier; }); return l.length ? t : -1; }
   function allStories() {
@@ -402,7 +405,7 @@
   }
  
   /* ================== Painting the planet: a climate-based Earth texture ================== */
-  var TW = 1280, TH = 640;
+  var TW = 2048, TH = 1024;
   var tex = null;            // Uint32Array of RGBA pixels, equirectangular. Alpha 254 = ocean, 255 = land.
   var texBusy = 0;
   function c8(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
@@ -489,7 +492,7 @@
     c2.beginPath(); features.forEach(function (f) { pr(f); }); c2.fill();
     var px = c2.getImageData(0, 0, TW, TH).data, N = TW * TH, land = new Float32Array(N), i;
     for (i = 0; i < N; i++) land[i] = px[i * 4 + 3] > 127 ? 1 : 0;
-    var shelf = boxBlur(boxBlur(land, TW, TH, 5), TW, TH, 5);
+    var shelf = boxBlur(boxBlur(land, TW, TH, 8), TW, TH, 8);
     var out = new Uint32Array(N), E = new Float32Array(N), M = new Float32Array(N);
     var col = [0, 0, 0], y = 0, CH = 32;
  
@@ -577,7 +580,7 @@
   var earthCv = document.createElement("canvas"), earthCtx = earthCv.getContext("2d");
   var earth = { key: "", q: 0, x0: 0, y0: 0, w: 0, h: 0, img: null };
   var starsCv = null;
-  var texVersion = 0, dirty = true;
+  var texVersion = 0, dirty = true, hiOK = true, drawMs = 0;
  
   function projFor() {
     return d3.geoOrthographic().rotate([-view.lon, -view.lat]).scale(R0 * view.k).translate([cx, cy]).clipAngle(90).precision(0.4);
@@ -663,9 +666,9 @@
   }
   function ensureEarth(level) {
     var Rd = R0 * view.k * dpr, area = Math.min(cv.width, 2 * Rd) * Math.min(cv.height, 2 * Rd);
-    var budget = [110000, 260000, 900000][level];
+    var budget = [140000, 400000, 2400000][level];
     var q = Math.max(1, Math.ceil(Math.sqrt(area / budget)));
-    var smooth = level === 2 && q === 1;
+    var smooth = level >= 1 && q === 1;
     var key = earthKeyNow(q, smooth);
     if (key !== earth.key) { renderEarth(q, smooth); earth.key = key; }
   }
@@ -706,7 +709,7 @@
     }
     // borders
     var mesh = idle && meshHi ? meshHi : meshLo;
-    if (mesh) { ctx.beginPath(); path(mesh); ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 0.7; ctx.stroke(); }
+    if (mesh) { ctx.beginPath(); path(mesh); ctx.strokeStyle = idle ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.38)"; ctx.lineWidth = idle ? 0.9 : 0.8; ctx.stroke(); }
     // red countries get a glowing edge; explored ones get a gold edge
     for (i = 0; i < codes.length; i++) {
       c = codes[i]; f = featFor(c, idle); if (!f) continue;
@@ -752,6 +755,7 @@
   }
  
   function draw(level, tNow) {
+    var t0 = performance.now();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
     if (!starsCv) makeStars();
@@ -772,7 +776,8 @@
     rg.addColorStop(0, "rgba(140,200,255,0)"); rg.addColorStop(1, "rgba(150,210,255,0.3)");
     ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cxd, cyd, Rd, 0, 6.283); ctx.fill();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawOverlays(level === 2 && hasHi, tNow);
+    drawOverlays(hasHi && (level === 2 || (level === 1 && hiOK)), tNow);
+    if (level === 1) { drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1; if (drawMs > 32) hiOK = false; }
     return level === 2;
   }
  
@@ -802,7 +807,7 @@
     lo = (fc.features || []).map(function (f, i) { return { code: codeOf(f, i), f: f, b: d3.geoBounds(f) }; });
     lo.forEach(function (e) { loByCode[e.code] = e.f; });
     featByCode = loByCode;
-    meshLo = topojson.mesh(topo, topo.objects.countries, function (a, b) { return a !== b; });
+    meshLo = topojson.mesh(topo, topo.objects.countries);
     atlasReady = true; $("loader").hidden = true;
     startPaint(lo.map(function (e) { return e.f; }));
     onAtlasReady();
@@ -811,7 +816,7 @@
   function onHi(topo) {
     var fc = topojson.feature(topo, topo.objects.countries), feats = fc.features || [];
     feats.forEach(function (f, i) { hiByCode[codeOf(f, i)] = f; });
-    meshHi = topojson.mesh(topo, topo.objects.countries, function (a, b) { return a !== b; });
+    meshHi = topojson.mesh(topo, topo.objects.countries);
     hasHi = true; dirty = true; earth.key = "";
     startPaint(feats);
   }
@@ -989,11 +994,11 @@
   }
   function renderCats() {
     var box = $("cats"), counts = { all: 0 };
-    Object.keys(news).forEach(function (c) { news[c].forEach(function (s) { counts.all++; counts[s.cat] = (counts[s.cat] || 0) + 1; }); });
+    Object.keys(news).forEach(function (c) { news[c].forEach(function (s) { counts.all++; counts[s.cat] = (counts[s.cat] || 0) + 1; if (s.tier === 0) counts.breaking = (counts.breaking || 0) + 1; }); });
     box.textContent = "";
     CATS.forEach(function (c) {
-      if (c.id !== "all" && !counts[c.id]) return;
-      var b = make("button", "cat" + (c.id === catFilter ? " on" : "") + (c.id === "crisis" ? " crisis" : ""));
+      if (c.id !== "all" && c.id !== "breaking" && !counts[c.id]) return;
+      var b = make("button", "cat" + (c.id === catFilter ? " on" : "") + (c.id === "crisis" ? " crisis" : c.id === "breaking" ? " breaking" : ""));
       b.type = "button"; b.appendChild(document.createTextNode(c.name)); b.appendChild(make("i", null, String(counts[c.id] || 0)));
       b.addEventListener("click", function () { setCat(c.id); });
       box.appendChild(b);
@@ -1051,7 +1056,7 @@
     var bar = make("div", "bar"), fill = make("i"); fill.style.width = (total ? Math.round(done / total * 100) : 0) + "%"; bar.appendChild(fill); q.appendChild(bar);
     if (total) bodyEl.appendChild(q);
     if (!list.length && total) bodyEl.appendChild(make("p", "empty", "No stories in this category right now. Try another one."));
-    list.slice(0, 14).forEach(function (it, i) { bodyEl.appendChild(storyCard(it, false, i + 1)); });
+    list.forEach(function (it, i) { bodyEl.appendChild(storyCard(it, false, i + 1)); });
     if (keepScroll) bodyEl.scrollTop = top;
     renderProgress();
   }
