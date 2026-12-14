@@ -63,7 +63,7 @@ export const FEEDS = {
  
 const FEED_TIMEOUT_MS = 20000;   // give up on one feed after this long
 const SIMULTANEOUS = 6;          // feeds fetched at the same time
-const PER_COUNTRY = 6;           // stories kept per country
+const PER_COUNTRY = 12;          // stories kept per country
 const MAX_AGE_HOURS = 48;        // older stories are dropped
 const CREDIT = "Headlines come from the public news feeds of each outlet. Tap a story to read it on the outlet's own site.";
 const USER_AGENT = "Mozilla/5.0 (compatible; HeadlineAtlas/1.0; personal news map)";
@@ -272,6 +272,13 @@ export async function main(options = {}) {
   }
   console.log("Stories filed under the country they are about: " + moved + " moved");
  
+  // Keep stories from earlier runs too, so a story stays on the site until it is MAX_AGE_HOURS old.
+  const fresh = {};
+  codes.forEach((c) => { fresh[c] = routed[c].length; });
+  for (const code of codes) {
+    if (previous[code]) routed[code].push(...previous[code]);
+  }
+ 
   const countries = {};
   const problems = {};
   const cutoff = Date.now() - MAX_AGE_HOURS * 3600 * 1000;
@@ -290,11 +297,8 @@ export async function main(options = {}) {
  
     if (list.length) {
       countries[code] = list;
-      console.log(code + ": " + list.length + " stories (" + notes[code].join(", ") + ")");
-    } else if (previous[code]) {
-      countries[code] = previous[code];
-      problems[code] = failures[code].join("; ") || "no recent stories";
-      console.log(code + ": kept older stories (" + problems[code] + ")");
+      console.log(code + ": " + list.length + " stories, " + fresh[code] + " new this run (" + notes[code].join(", ") + ")");
+      if (!fresh[code]) problems[code] = failures[code].join("; ") || "no new stories this run";
     } else {
       problems[code] = failures[code].join("; ") || "no recent stories";
       console.log(code + ": none (" + problems[code] + ")");
